@@ -309,6 +309,16 @@ a:focus-visible {
   color: var(--text-primary);
 }
 
+.creator-credit {
+  margin: 6px 0 2px;
+  padding: 6px 10px 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+
 /* Main Area */
 .main-area {
   flex: 1;
@@ -919,6 +929,54 @@ a:focus-visible {
   color: var(--text-muted);
 }
 
+.disclaimer-credit {
+  color: var(--text-muted);
+  opacity: 0.9;
+}
+
+.about-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  margin: 4px 0 12px;
+  border-radius: var(--radius-sm);
+  background: var(--teal-soft);
+  border: 1px solid var(--border);
+}
+
+.about-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.about-project-name {
+  display: block;
+  font-size: 0.98rem;
+  color: var(--text-primary);
+}
+
+.about-creator-line {
+  margin: 1px 0 0;
+  font-size: 0.82rem;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.about-ai-note {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--lavender-soft);
+  border: 1px solid var(--border);
+}
+
 /* Modals */
 .modal-backdrop {
   position: fixed;
@@ -1030,4 +1088,11 @@ a:focus-visible {
     animation-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.made-by {
+  text-align: center;
+  font-size: 12px;
+  opacity: 0.6;
+  margin-top: 4px;
 }

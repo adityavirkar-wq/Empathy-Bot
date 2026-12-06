@@ -1,5 +1,7 @@
 # Empathy Bot 🌿
 
+**Created by Aditya Virkar**
+
 A calm, ChatGPT-style compassionate AI companion web app offering emotional support, step-by-step guided mindfulness exercises, mood check-ins, and highest-priority crisis guardrails.
 
 Built with **Python 3.12 standard library** and **vanilla HTML/CSS/JS** — zero external npm packages, frameworks, or CDN dependencies required.
@@ -80,3 +82,7 @@ When hosted statically on Netlify (without the Python server), Empathy Bot autom
 - **Keyword-Based Safety Gate:** `safety.py` catches explicit English, Hindi, and Hinglish crisis/medical/dependency patterns deterministically before LLM calls, while subtle or heavily coded expressions still rely on the system prompt when using an LLM.
 - **Offline Fallback Language Scope:** When running without an external Gemini/Groq API key, the built-in `fallback.py` engine replies primarily in English; full English/Hindi/Hinglish matching works best with a free Gemini or Groq API key configured.
 - **Local Browser Storage:** Chat history and 7-day mood check-ins live in browser `localStorage` on your current device and are not synced across browsers.
+
+## Author
+
+**Aditya Virkar** — [https://github.com/adityavirkar-wq](https://github.com/adityavirkar-wq)

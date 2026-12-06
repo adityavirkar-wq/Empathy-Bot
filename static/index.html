@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Empathy Bot — Calm Companion</title>
+  <meta name="author" content="Aditya Virkar" />
+  <title>Empathy Bot | Created by Aditya Virkar</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -46,6 +47,9 @@
       </p>
 
       <div class="sidebar-bottom">
+        <button class="sidebar-nav-btn" id="aboutBtn" type="button">
+          <span aria-hidden="true">ℹ️</span> About
+        </button>
         <button class="sidebar-nav-btn" id="infoBtn" type="button">
           <span aria-hidden="true">🛡️</span> Safety & Scope
         </button>
@@ -56,6 +60,7 @@
           <span id="themeIcon" aria-hidden="true">☀️</span>
           <span id="themeLabel">Light mode</span>
         </button>
+        <p class="creator-credit">Created by Aditya Virkar</p>
       </div>
     </aside>
 
@@ -148,6 +153,7 @@
         <p class="disclaimer">
           Empathy Bot is an AI, not a therapist. In crisis, call Tele-MANAS <a href="tel:14416">14416</a>.
         </p>
+        <div class="made-by">Made with 🌿 by <strong>Aditya Virkar</strong></div>
       </footer>
     </main>
   </div>
@@ -199,6 +205,32 @@
       </p>
       <div class="modal-actions">
         <button class="primary-btn" id="closeInfoConfirmBtn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- About Modal -->
+  <div class="modal-backdrop hidden" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+    <div class="modal-card about-modal-card">
+      <div class="modal-header">
+        <h2 id="aboutTitle">About Empathy Bot</h2>
+        <button class="icon-btn" id="closeAboutBtn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="about-badge-row">
+        <span class="about-logo" aria-hidden="true">🌿</span>
+        <div>
+          <strong class="about-project-name">Empathy Bot</strong>
+          <p class="about-creator-line">Created by Aditya Virkar</p>
+        </div>
+      </div>
+      <p class="modal-text">
+        A compassionate AI chatbot for emotional support, mindfulness exercises, and motivational guidance.
+      </p>
+      <p class="modal-text about-ai-note">
+        <strong>Please note:</strong> Empathy Bot is an AI companion, not a therapist, doctor, or replacement for professional care.
+      </p>
+      <div class="modal-actions">
+        <button class="primary-btn" id="closeAboutConfirmBtn" type="button">Close</button>
       </div>
     </div>
   </div>

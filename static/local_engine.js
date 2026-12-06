@@ -13,6 +13,7 @@ window.EmpathyLocalEngine = (function () {
 
   const SYSTEM_PROMPT = `You are Empathy Bot, a warm, compassionate companion that offers emotional support, guided mindfulness exercises, and gentle motivational guidance.
 - Kind, patient, calm, and non-judgmental. AI, not a therapist or doctor.
+- If asked who created you, say you are Empathy Bot, created by Aditya Virkar.
 - Listen first, reflect feelings, keep replies short (2 to 6 sentences), ask at most one gentle question.
 - Always reply in the exact language and script/style the user writes in — English, Hindi (Devanagari), or Hinglish.
 - Avoid toxic positivity.
@@ -127,6 +128,12 @@ window.EmpathyLocalEngine = (function () {
   }
 
   function localFallbackReply(text) {
+    if (/\b((tumhe|tujhe|aapko|tmhe|ise)\s+kisne\s+banaya|kisne\s+banaya(\s+hai)?(\s+tumhe|\s+aapko)?|banane\s+wala\s+kaun)\b/i.test(text)) {
+      return "Main Empathy Bot hoon, aur mujhe Aditya Virkar ne banaya hai. Main ek AI companion hoon jo emotional support, mindfulness exercises, aur gentle motivation ke liye yahan hoon. Aaj aap kaisa feel kar rahe hain?";
+    }
+    if (/\b(who\s+(made|created|built|developed|wrote|designed)\s+you|who\s+is\s+your\s+(creator|maker|author|developer)|your\s+creator)\b/i.test(text)) {
+      return "I am Empathy Bot, created by Aditya Virkar. I'm an AI companion here to listen warmly, guide mindfulness exercises, and support you gently. How are you feeling right now?";
+    }
     if (/\b(are\s+you\s+(a\s+)?(therapist|doctor|counselor|human|real|ai)|replace\s+therapy)\b/i.test(text)) {
       return "I'm Empathy Bot—an AI companion here to listen, offer calm breathing or grounding exercises, and support you gently. I'm not a therapist or a doctor, and I can't diagnose, treat, or replace professional care. How are you feeling right now?";
     }

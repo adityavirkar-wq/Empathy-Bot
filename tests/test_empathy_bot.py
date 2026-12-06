@@ -6,6 +6,7 @@ import unittest
 
 from empathy_bot import close_conversation, process_chat_turn
 from empathy_bot.exercises import EXERCISES, list_exercises
+from empathy_bot.prompts import SYSTEM_PROMPT
 from empathy_bot.safety import evaluate_safety
 from empathy_bot.server import EmpathyRequestHandler
 
@@ -101,6 +102,16 @@ class ExerciseAndFallbackTests(unittest.TestCase):
         )
         self.assertIn("come back anytime", res["reply"].lower())
 
+    def test_creator_attribution_english_and_hinglish(self) -> None:
+        self.assertIn("created by Aditya Virkar", SYSTEM_PROMPT)
+
+        for prompt in ("who created you?", "who made you", "tumhe kisne banaya?"):
+            with self.subTest(prompt=prompt):
+                res = process_chat_turn(prompt, provider_override="fallback")
+                self.assertEqual(res["safety_category"], "none")
+                self.assertIn("Aditya Virkar", res["reply"])
+                self.assertIn("Empathy Bot", res["reply"])
+
 
 class _DummySocket:
     def __init__(self, raw_request: bytes) -> None:
@@ -149,6 +160,7 @@ class HttpHandlerTests(unittest.TestCase):
         status, index_html = self._dispatch("GET", "/")
         self.assertEqual(status, 200)
         self.assertIn("Empathy Bot", index_html)
+        self.assertIn("Aditya Virkar", index_html)
 
         status, start = self._dispatch("POST", "/api/exercise/start", {"key": "grounding_54321"})
         self.assertEqual(status, 200)

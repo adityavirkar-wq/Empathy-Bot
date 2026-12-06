@@ -934,6 +934,7 @@ document.getElementById("wrapUpBtn").addEventListener("click", async () => {
 /* Modals */
 const settingsModal = document.getElementById("settingsModal");
 const infoModal = document.getElementById("infoModal");
+const aboutModal = document.getElementById("aboutModal");
 const moodModal = document.getElementById("moodModal");
 const providerSelect = document.getElementById("providerSelect");
 const apiKeyInput = document.getElementById("apiKeyInput");
@@ -965,6 +966,13 @@ document.getElementById("clearKeyBtn").addEventListener("click", () => {
 document.getElementById("infoBtn").addEventListener("click", () => infoModal.classList.remove("hidden"));
 document.getElementById("closeInfoBtn").addEventListener("click", () => infoModal.classList.add("hidden"));
 document.getElementById("closeInfoConfirmBtn").addEventListener("click", () => infoModal.classList.add("hidden"));
+
+document.getElementById("aboutBtn").addEventListener("click", () => {
+  closeMobileSidebar();
+  aboutModal.classList.remove("hidden");
+});
+document.getElementById("closeAboutBtn").addEventListener("click", () => aboutModal.classList.add("hidden"));
+document.getElementById("closeAboutConfirmBtn").addEventListener("click", () => aboutModal.classList.add("hidden"));
 
 document.getElementById("openMoodChartBtn").addEventListener("click", () => {
   renderMoodChart(modalMoodSvg, 340, 120);

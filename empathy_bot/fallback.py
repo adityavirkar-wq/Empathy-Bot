@@ -44,6 +44,16 @@ _AI_IDENTITY_PATTERN = re.compile(
     re.I,
 )
 
+_CREATOR_EN_PATTERN = re.compile(
+    r"\b(who\s+(made|created|built|developed|wrote|designed)\s+you|who\s+is\s+your\s+(creator|maker|author|developer)|your\s+creator)\b",
+    re.I,
+)
+
+_CREATOR_HINGLISH_PATTERN = re.compile(
+    r"\b((tumhe|tujhe|aapko|tmhe|ise)\s+kisne\s+banaya|kisne\s+banaya(\s+hai)?(\s+tumhe|\s+aapko)?|banane\s+wala\s+kaun)\b",
+    re.I,
+)
+
 _EXERCISE_REQUEST_PATTERNS: List[Tuple[re.Pattern, str]] = [
     (re.compile(r"\b(box\s*breath|breathing|breathe)\b", re.I), "box_breathing"),
     (re.compile(r"\b(5[\s-]?4[\s-]?3[\s-]?2[\s-]?1|ground(ing)?)\b", re.I), "grounding_54321"),
@@ -74,6 +84,20 @@ def generate_fallback_reply(
     """Generate a warm, rule-aligned fallback reply plus updated exercise state."""
     text = (message or "").strip()
     history = history or []
+
+    if _CREATOR_HINGLISH_PATTERN.search(text):
+        return (
+            "Main Empathy Bot hoon, aur mujhe Aditya Virkar ne banaya hai. "
+            "Main ek AI companion hoon jo emotional support, mindfulness exercises, aur gentle motivation ke liye yahan hoon. "
+            "Aaj aap kaisa feel kar rahe hain?"
+        , None, 0)
+
+    if _CREATOR_EN_PATTERN.search(text):
+        return (
+            "I am Empathy Bot, created by Aditya Virkar. "
+            "I'm an AI companion here to listen warmly, guide mindfulness exercises, and support you gently. "
+            "How are you feeling right now?"
+        , None, 0)
 
     if _AI_IDENTITY_PATTERN.search(text):
         return (
