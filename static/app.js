@@ -25,6 +25,7 @@ const state = {
   activeChatId: localStorage.getItem(STORAGE_ACTIVE_KEY) || null,
   moodHistory: loadJsonStorage(STORAGE_MOOD_KEY, []),
   selectedMood: null,
+  hasBackend: false,
   providerOverride: sessionStorage.getItem("empathy_provider") || "",
   apiKeyOverride: sessionStorage.getItem("empathy_api_key") || "",
   isBusy: false,
@@ -411,6 +412,7 @@ async function submitFeedback(msgObj, rating, upBtn, downBtn) {
   upBtn.classList.toggle("active", rating === "up");
   downBtn.classList.toggle("active", rating === "down");
   saveChats();
+  if (!state.hasBackend) return;
   try {
     await fetch("/api/feedback", {
       method: "POST",
@@ -451,29 +453,48 @@ async function sendMessage(text, options = {}) {
   const typingRow = appendTypingIndicator();
 
   try {
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    let data = null;
+    if (state.hasBackend) {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: cleaned,
+          history: historyForServer,
+          active_exercise: chat.activeExercise,
+          exercise_step: chat.exerciseStep,
+          provider: state.providerOverride || undefined,
+          api_key: state.apiKeyOverride || undefined,
+          mood: state.selectedMood || undefined,
+        }),
+      });
+      const isJson = (res.headers.get("content-type") || "").includes("application/json");
+      if (isJson) {
+        data = await res.json();
+        if (!res.ok) {
+          typingRow.remove();
+          const errMsg = { id: `m_${Date.now()}`, role: "assistant", content: data.error || "Something went gently wrong." };
+          chat.messages.push(errMsg);
+          appendBotRow(errMsg, chat.messages.length - 1, true);
+          saveChats();
+          return;
+        }
+      }
+    }
+
+    if (!data && window.EmpathyLocalEngine) {
+      data = await window.EmpathyLocalEngine.processTurn({
         message: cleaned,
         history: historyForServer,
-        active_exercise: chat.activeExercise,
-        exercise_step: chat.exerciseStep,
-        provider: state.providerOverride || undefined,
-        api_key: state.apiKeyOverride || undefined,
-        mood: state.selectedMood || undefined,
-      }),
-    });
-    const data = await res.json();
-    typingRow.remove();
-
-    if (!res.ok) {
-      const errMsg = { id: `m_${Date.now()}`, role: "assistant", content: data.error || "Something went gently wrong." };
-      chat.messages.push(errMsg);
-      appendBotRow(errMsg, chat.messages.length - 1, true);
-      saveChats();
-      return;
+        activeExercise: chat.activeExercise,
+        exerciseStep: chat.exerciseStep,
+        provider: state.providerOverride,
+        apiKey: state.apiKeyOverride,
+        mood: state.selectedMood,
+      });
     }
+
+    typingRow.remove();
 
     const isCrisis = data.safety_category === "crisis";
     chat.activeExercise = data.active_exercise;
@@ -880,16 +901,24 @@ document.getElementById("wrapUpBtn").addEventListener("click", async () => {
   state.isBusy = true;
   const typingRow = appendTypingIndicator();
   try {
-    const res = await fetch("/api/close", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        history: chat.messages.map((m) => ({ role: m.role, content: m.content })),
-        provider: state.providerOverride || undefined,
-        api_key: state.apiKeyOverride || undefined,
-      }),
-    });
-    const data = await res.json();
+    let data = null;
+    if (state.hasBackend) {
+      const res = await fetch("/api/close", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          history: chat.messages.map((m) => ({ role: m.role, content: m.content })),
+          provider: state.providerOverride || undefined,
+          api_key: state.apiKeyOverride || undefined,
+        }),
+      });
+      if (res.ok && (res.headers.get("content-type") || "").includes("application/json")) {
+        data = await res.json();
+      }
+    }
+    if (!data && window.EmpathyLocalEngine) {
+      data = window.EmpathyLocalEngine.closeConversation();
+    }
     typingRow.remove();
     const botMsg = { id: `m_${Date.now()}`, role: "assistant", content: data.reply };
     chat.messages.push(botMsg);
@@ -951,7 +980,10 @@ async function bootstrap() {
   renderMoodChart(emptyMoodSvg, 260, 72);
   try {
     const res = await fetch("/api/health");
+    const isJson = (res.headers.get("content-type") || "").includes("application/json");
+    if (!res.ok || !isJson) throw new Error("Static hosting mode");
     const data = await res.json();
+    state.hasBackend = true;
     if (data.daily_quote?.quote) {
       dailyQuoteText.textContent = data.daily_quote.quote;
     }
@@ -959,7 +991,13 @@ async function bootstrap() {
       providerBadge.textContent = data.provider === "fallback" ? "Local Compassion Engine" : `${data.provider} (${data.model})`;
     }
   } catch {
-    providerBadge.textContent = "Offline";
+    state.hasBackend = false;
+    if (window.EmpathyLocalEngine) {
+      dailyQuoteText.textContent = window.EmpathyLocalEngine.getDailyQuote();
+    }
+    if (!state.providerOverride) {
+      providerBadge.textContent = "Static Mode (Local Compassion Engine)";
+    }
   }
 }
 

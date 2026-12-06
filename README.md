@@ -35,6 +35,13 @@ Built with **Python 3.12 standard library** and **vanilla HTML/CSS/JS** — zero
    python -m unittest discover -s tests -v
    ```
 
+## Deploying to Netlify
+
+The repository includes [netlify.toml](netlify.toml) (`publish = "static"`), so Netlify automatically serves `static/index.html` at `/`.
+
+When hosted statically on Netlify (without the Python server), Empathy Bot automatically switches to its built-in **Browser Compassion Mode** (`static/local_engine.js`) with full crisis safety guardrails and optional direct **Google Gemini / Groq** API support via **API Setup** in the sidebar.
+- In Netlify site settings, leave **Build command** empty and ensure **Publish directory** is `static` (auto-detected from `netlify.toml`).
+
 ## Architecture Diagram
 
 ```text
