@@ -1,50 +1,112 @@
-# Empathy Bot 🌿
+<div align="center">
+
+# 🌿 Empathy Bot
 
 **Created by Aditya Virkar**
 
-A calm, ChatGPT-style compassionate AI companion web app offering emotional support, step-by-step guided mindfulness exercises, mood check-ins, and highest-priority crisis guardrails.
+**A calm, compassionate AI companion for emotional support, guided mindfulness, and mood check-ins, with crisis safety built in as the top priority.**
 
-Built with **Python 3.12 standard library** and **vanilla HTML/CSS/JS** — zero external npm packages, frameworks, or CDN dependencies required.
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Dependencies](https://img.shields.io/badge/dependencies-zero-2ea44f)
+![Frontend](https://img.shields.io/badge/frontend-vanilla%20HTML%2FCSS%2FJS-F7DF1E?logo=javascript&logoColor=black)
+![Deploy](https://img.shields.io/badge/deploy-Netlify-00C7B7?logo=netlify&logoColor=white)
+![AI](https://img.shields.io/badge/AI-Gemini%20%7C%20Groq%20%7C%20Offline-8E75B2)
 
-## Screenshots / UI Overview
+*Built with the Python 3.12 standard library and vanilla web tech. No npm packages, no frameworks, no CDNs.*
 
-- **Empty State (Dark Mode Default):** Centered Empathy Bot emblem, *"How are you feeling today?"*, 5 mood check-in chips (`😊 😐 😔 😰 😡`), 4 quick-start cards, a daily motivational quote card, and a 7-day SVG mood history chart.
-- **Conversation View:** Centered `760px` ChatGPT-style stream — plain-text bot rows with `🌿` avatar, word-by-word streaming, safe markdown rendering, and `Copy / Regenerate / 👍 / 👎` actions; user messages in soft right-aligned bubbles.
-- **Inline Mindfulness & Safety Cards:** Interactive `4-4-4-4` Box Breathing circle (Start / Pause / Stop), step-by-step `5-4-3-2-1` Grounding card, and a high-priority Crisis Support card with clickable `tel:14416` / `tel:18008914416` Tele-MANAS links.
+[Features](#-features) · [Quick Start](#-quick-start) · [Deploy](#-deploying-to-netlify) · [Architecture](#-architecture) · [Safety](#-safety-first) · [Limitations](#-limitations)
 
-*(To capture screenshots locally, run `python app.py` and open `http://127.0.0.1:8000` in Dark or Light mode.)*
+</div>
 
-## Setup Steps
+---
 
-1. **Optional — Add a Free API Key (Recommended: Google Gemini):**
-   - Get a free key at [Google AI Studio](https://aistudio.google.com/apikey) (no credit card required) or [Groq Console](https://console.groq.com/keys).
-   - Copy `.env.example` to `.env` and add your key:
-     ```powershell
-     Copy-Item .env.example .env
-     ```
-     Then set `GEMINI_API_KEY=...` (or `GROQ_API_KEY=...`) inside `.env`.
-   - You can also enter a key directly in the app via **API Setup** in the bottom-left sidebar.
-   - Without an API key, Empathy Bot automatically uses its built-in **Local Compassion Engine**.
+## ✨ Features
 
-2. **Start the Server:**
-   ```powershell
-   python app.py
-   ```
-   Open **http://127.0.0.1:8000** in your browser.
+| | Feature | What you get |
+|---|---|---|
+| 💬 | **ChatGPT-style chat** | Centered 760px stream, word-by-word streaming, safe markdown rendering, and `Copy` / `Regenerate` / 👍 / 👎 actions |
+| 🙂 | **Mood check-ins** | Five one-tap moods (😊 😐 😔 😰 😡) with a 7-day SVG mood history chart |
+| 🧘 | **Guided mindfulness** | Interactive **4-4-4-4 Box Breathing** circle (Start / Pause / Stop) and a step-by-step **5-4-3-2-1 Grounding** card |
+| 🛟 | **Crisis guardrails** | Highest-priority safety layer with clickable Tele-MANAS helplines |
+| 🌐 | **Multilingual safety** | English, Hindi, and Hinglish crisis pattern detection |
+| 🌙 | **Dark & light themes** | Dark by default, with a quick toggle |
+| 💌 | **Daily quote** | A gentle motivational quote card on the home screen |
+| 🔌 | **Works offline** | Built-in Local Compassion Engine runs with no API key at all |
 
-3. **Run Automated Tests:**
-   ```powershell
-   python -m unittest discover -s tests -v
-   ```
+## 🖼️ UI Overview
 
-## Deploying to Netlify
+<details open>
+<summary><b>Empty state (dark mode default)</b></summary>
 
-The repository includes [netlify.toml](netlify.toml) (`publish = "static"`), so Netlify automatically serves `static/index.html` at `/`.
+The Empathy Bot emblem, a warm *"How are you feeling today?"*, five mood chips, four quick-start cards, a daily quote card, and your 7-day mood chart.
+</details>
 
-When hosted statically on Netlify (without the Python server), Empathy Bot automatically switches to its built-in **Browser Compassion Mode** (`static/local_engine.js`) with full crisis safety guardrails and optional direct **Google Gemini / Groq** API support via **API Setup** in the sidebar.
-- In Netlify site settings, leave **Build command** empty and ensure **Publish directory** is `static` (auto-detected from `netlify.toml`).
+<details>
+<summary><b>Conversation view</b></summary>
 
-## Architecture Diagram
+Bot replies appear as plain-text rows with a `🌿` avatar and stream in word by word. Your messages sit in soft right-aligned bubbles.
+</details>
+
+<details>
+<summary><b>Inline mindfulness & safety cards</b></summary>
+
+- Interactive `4-4-4-4` Box Breathing circle
+- Step-by-step `5-4-3-2-1` Grounding card
+- Crisis Support card with tappable `tel:14416` and `tel:18008914416` links
+</details>
+
+> 📸 To capture screenshots, run `python app.py`, open `http://127.0.0.1:8000`, and switch between Dark and Light mode.
+
+---
+
+## 🚀 Quick Start
+
+### 1. Add a free API key *(optional, recommended)*
+
+Empathy Bot works out of the box, but a free key unlocks richer, more natural conversations.
+
+- Get a key from [Google AI Studio](https://aistudio.google.com/apikey) (Gemini, no credit card needed) or the [Groq Console](https://console.groq.com/keys).
+- Copy the example env file:
+
+  ```powershell
+  Copy-Item .env.example .env
+  ```
+
+- Open `.env` and set `GEMINI_API_KEY=...` (or `GROQ_API_KEY=...`).
+
+> 💡 **Prefer not to edit files?** Paste your key into **API Setup** in the bottom-left sidebar.
+> **No key at all?** The built-in **Local Compassion Engine** takes over automatically.
+
+### 2. Start the server
+
+```powershell
+python app.py
+```
+
+Then open **http://127.0.0.1:8000** 🎉
+
+### 3. Run the tests
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+---
+
+## ☁️ Deploying to Netlify
+
+The repo includes [`netlify.toml`](netlify.toml) with `publish = "static"`, so Netlify serves `static/index.html` at `/` automatically.
+
+| Setting | Value |
+|---|---|
+| Build command | *(leave empty)* |
+| Publish directory | `static` *(auto-detected from `netlify.toml`)* |
+
+When hosted statically without the Python server, Empathy Bot switches to **Browser Compassion Mode** (`static/local_engine.js`). You keep the full crisis safety guardrails, plus optional direct **Gemini / Groq** support via **API Setup** in the sidebar.
+
+---
+
+## 🏗️ Architecture
 
 ```text
 +-------------------------------------------------------------------+
@@ -76,13 +138,50 @@ When hosted statically on Netlify (without the Python server), Empathy Bot autom
 +-------------------------------------------------------------------+
 ```
 
-## Limitations
+### Module guide
 
-- **Not Medical or Clinical Care:** Empathy Bot is an AI companion, not a therapist or doctor. It cannot diagnose conditions, prescribe medication, or replace real-world human relationships and emergency services.
-- **Keyword-Based Safety Gate:** `safety.py` catches explicit English, Hindi, and Hinglish crisis/medical/dependency patterns deterministically before LLM calls, while subtle or heavily coded expressions still rely on the system prompt when using an LLM.
-- **Offline Fallback Language Scope:** When running without an external Gemini/Groq API key, the built-in `fallback.py` engine replies primarily in English; full English/Hindi/Hinglish matching works best with a free Gemini or Groq API key configured.
-- **Local Browser Storage:** Chat history and 7-day mood check-ins live in browser `localStorage` on your current device and are not synced across browsers.
+| File | Role |
+|---|---|
+| `app.py` | Entry point that starts the server |
+| `empathy_bot/server.py` | Stdlib HTTP server and API routes |
+| `empathy_bot/__init__.py` | Coordinator that routes every message |
+| `empathy_bot/safety.py` | Deterministic crisis, medical, and dependency checks |
+| `empathy_bot/llm.py` | Gemini / Groq REST client |
+| `empathy_bot/fallback.py` | Offline Local Compassion Engine |
+| `empathy_bot/exercises.py` | Breathing and grounding exercise logic |
+| `empathy_bot/prompts.py` | System prompts |
+| `static/` | Frontend, including `local_engine.js` for Browser Compassion Mode |
+| `tests/` | Automated test suite |
+
+---
+
+## 🛟 Safety First
+
+Every message passes through `safety.py` **before** any LLM is called. If a crisis is detected, active exercises stop immediately and the user is shown support resources instead of a generated reply.
+
+| Helpline | Number |
+|---|---|
+| **Tele-MANAS** (India, 24/7) | [`14416`](tel:14416) or [`1-800-891-4416`](tel:18008914416) |
+
+> If you or someone you know is in immediate danger, please contact your local emergency services right away.
+
+---
+
+## ⚠️ Limitations
+
+- **Not medical or clinical care.** Empathy Bot is an AI companion, not a therapist or doctor. It can't diagnose conditions, prescribe medication, or replace real-world relationships and emergency services.
+- **Keyword-based safety gate.** `safety.py` deterministically catches explicit English, Hindi, and Hinglish crisis, medical, and dependency patterns before any LLM call. Subtle or heavily coded expressions still rely on the system prompt when an LLM is in use.
+- **Offline language scope.** Without a Gemini/Groq key, the built-in `fallback.py` engine replies mainly in English. Full English/Hindi/Hinglish matching works best with a free API key configured.
+- **Local browser storage.** Chat history and 7-day mood check-ins live in your browser's `localStorage` on this device and don't sync across browsers.
+
+---
 
 ## Author
 
 **Aditya Virkar** — [https://github.com/adityavirkar-wq](https://github.com/adityavirkar-wq)
+
+<div align="center">
+
+Made with 🌿 and care by Aditya Virkar. Be kind to yourself.
+
+</div>
