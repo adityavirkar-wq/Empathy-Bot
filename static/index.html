@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Empathy Bot — Calm Companion</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-layout" id="appLayout">
+    <!-- Mobile Sidebar Backdrop -->
+    <div class="sidebar-backdrop hidden" id="sidebarBackdrop" aria-hidden="true"></div>
+
+    <!-- Collapsible Left Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Chat history and tools">
+      <div class="sidebar-top">
+        <button class="new-chat-btn" id="newChatBtn" type="button">
+          <span aria-hidden="true">＋</span>
+          <span>New chat</span>
+        </button>
+        <button class="icon-btn sidebar-collapse-btn" id="closeSidebarBtn" type="button" aria-label="Collapse sidebar">✕</button>
+      </div>
+
+      <div class="sidebar-section-label">Mindfulness Tools</div>
+      <div class="sidebar-tools" role="group" aria-label="Mindfulness quick tools">
+        <button class="tool-chip" id="insertBreathingBtn" type="button">
+          <span aria-hidden="true">🫧</span> Box Breathing (4-4-4-4)
+        </button>
+        <button class="tool-chip" id="insertGroundingBtn" type="button">
+          <span aria-hidden="true">🌱</span> 5-4-3-2-1 Grounding
+        </button>
+        <button class="tool-chip" id="openMoodChartBtn" type="button">
+          <span aria-hidden="true">📈</span> 7-Day Mood History
+        </button>
+      </div>
+
+      <div class="sidebar-chats-header">
+        <span class="sidebar-section-label">Past Chats</span>
+        <button class="text-link danger" id="clearAllChatsBtn" type="button">Clear all</button>
+      </div>
+
+      <nav class="chat-history-list" id="chatHistoryList" aria-label="Saved conversations"></nav>
+
+      <p class="privacy-note">
+        Chats & mood check-ins stay in your browser's localStorage on this device.
+      </p>
+
+      <div class="sidebar-bottom">
+        <button class="sidebar-nav-btn" id="infoBtn" type="button">
+          <span aria-hidden="true">🛡️</span> Safety & Scope
+        </button>
+        <button class="sidebar-nav-btn" id="settingsBtn" type="button">
+          <span aria-hidden="true">🔑</span> API Setup
+        </button>
+        <button class="sidebar-nav-btn" id="themeToggleBtn" type="button" aria-label="Toggle dark or light theme">
+          <span id="themeIcon" aria-hidden="true">☀️</span>
+          <span id="themeLabel">Light mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Conversation Area -->
+    <main class="main-area">
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <button class="icon-btn" id="sidebarToggleBtn" type="button" aria-label="Toggle sidebar">☰</button>
+          <div class="top-brand">
+            <span class="top-title">Empathy Bot</span>
+            <span class="provider-pill" id="providerBadge">Local mode</span>
+          </div>
+        </div>
+        <div class="top-bar-actions">
+          <button class="ghost-btn" id="wrapUpBtn" type="button">Wrap up gently</button>
+        </div>
+      </header>
+
+      <div class="scroll-region" id="scrollRegion">
+        <!-- Empty State (Centered ChatGPT-style) -->
+        <section class="empty-state" id="emptyState" aria-label="Start a conversation">
+          <div class="empty-logo" aria-hidden="true">🌿</div>
+          <h1 class="empty-heading">How are you feeling today?</h1>
+
+          <!-- Mood Check-in Chips -->
+          <div class="mood-checkin" role="group" aria-label="Select how you feel right now">
+            <button class="mood-chip" type="button" data-mood="Calm / Good" data-score="5" data-emoji="😊">😊 <span>Calm</span></button>
+            <button class="mood-chip" type="button" data-mood="Okay / Neutral" data-score="4" data-emoji="😐">😐 <span>Okay</span></button>
+            <button class="mood-chip" type="button" data-mood="Sad / Low" data-score="2" data-emoji="😔">😔 <span>Sad</span></button>
+            <button class="mood-chip" type="button" data-mood="Anxious / Overwhelmed" data-score="2" data-emoji="😰">😰 <span>Anxious</span></button>
+            <button class="mood-chip" type="button" data-mood="Frustrated / Angry" data-score="1" data-emoji="😡">😡 <span>Frustrated</span></button>
+          </div>
+          <p class="mood-feedback-text" id="moodFeedbackText" aria-live="polite"></p>
+
+          <!-- 4 Suggestion Cards -->
+          <div class="suggestion-grid" id="suggestionGrid">
+            <button class="suggestion-card" type="button" data-prompt="I just want to talk it through and feel heard.">
+              <strong>Talk it through</strong>
+              <span>Share what's weighing on you at your own pace</span>
+            </button>
+            <button class="suggestion-card" type="button" data-prompt="I'd like to try a short calming exercise." data-exercise="box_breathing">
+              <strong>Try a calming exercise</strong>
+              <span>Step-by-step breathing or gentle grounding</span>
+            </button>
+            <button class="suggestion-card" type="button" data-prompt="Help me find one small, doable next step.">
+              <strong>Small next step</strong>
+              <span>Shrink today down to one gentle, manageable action</span>
+            </button>
+            <button class="suggestion-card" type="button" data-prompt="Could you give me a gentle reflection prompt?">
+              <strong>Reflection prompt</strong>
+              <span>A compassionate question to pause and journal on</span>
+            </button>
+          </div>
+
+          <!-- Daily Quote + 7-Day Mood Mini Card -->
+          <div class="empty-cards-row">
+            <div class="quote-card" aria-label="Daily gentle reminder">
+              <span class="mini-label">Daily gentle thought</span>
+              <p class="quote-text" id="dailyQuoteText">You don't have to carry the whole week today—just this next gentle breath.</p>
+            </div>
+            <div class="mood-chart-card" aria-label="7-day mood history">
+              <div class="mood-chart-header">
+                <span class="mini-label">Last 7 days mood</span>
+                <span class="mood-chart-sub" id="moodChartSummary">Tap a mood above to log today</span>
+              </div>
+              <svg class="mood-svg" id="emptyMoodSvg" viewBox="0 0 260 72" role="img" aria-label="7-day mood trend chart"></svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- Active Conversation Column -->
+        <section class="conversation-column hidden" id="conversationColumn" aria-live="polite" aria-label="Conversation messages"></section>
+
+        <button class="scroll-bottom-btn hidden" id="scrollBottomBtn" type="button" aria-label="Scroll to bottom">↓</button>
+      </div>
+
+      <!-- Sticky Composer -->
+      <footer class="composer-wrap">
+        <form class="composer-box" id="chatForm">
+          <textarea
+            id="messageInput"
+            rows="1"
+            placeholder="Share what's on your mind…"
+            aria-label="Message Empathy Bot"
+          ></textarea>
+          <button class="send-btn" id="sendBtn" type="submit" disabled aria-label="Send message">
+            <span aria-hidden="true">↑</span>
+          </button>
+        </form>
+        <p class="disclaimer">
+          Empathy Bot is an AI, not a therapist. In crisis, call Tele-MANAS <a href="tel:14416">14416</a>.
+        </p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- API Setup Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settingsTitle">Free API Setup</h2>
+        <button class="icon-btn" id="closeSettingsBtn" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="modal-text">
+        Empathy Bot works offline with its built-in Local Compassion Engine. To unlock multilingual AI responses (English, Hindi, Hinglish), connect a <strong>free API key</strong> in <code>.env</code> or for this tab session:
+      </p>
+      <ul class="modal-list">
+        <li><strong>Google Gemini (Recommended):</strong> Free key at <em>aistudio.google.com/apikey</em></li>
+        <li><strong>Groq (Alternative):</strong> Free key at <em>console.groq.com/keys</em></li>
+      </ul>
+      <label class="field-label" for="providerSelect">Provider</label>
+      <select class="field-input" id="providerSelect">
+        <option value="">Auto (.env or Local Compassion Engine)</option>
+        <option value="gemini">Google Gemini (Free Tier)</option>
+        <option value="groq">Groq (Free Tier)</option>
+        <option value="fallback">Local Compassion Engine (Offline)</option>
+      </select>
+      <label class="field-label" for="apiKeyInput">Session API Key (kept only in this tab)</label>
+      <input class="field-input" id="apiKeyInput" type="password" placeholder="Optional — or set GEMINI_API_KEY in .env" autocomplete="off" />
+      <div class="modal-actions">
+        <button class="ghost-btn" id="clearKeyBtn" type="button">Clear session key</button>
+        <button class="primary-btn" id="saveSettingsBtn" type="button">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Safety & Scope Modal -->
+  <div class="modal-backdrop hidden" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="infoTitle">Safety & Scope</h2>
+        <button class="icon-btn" id="closeInfoBtn" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="modal-text">
+        Empathy Bot is a compassionate AI companion for listening, mindfulness, and small motivational steps. <strong>It is not a therapist or doctor</strong> and cannot diagnose, prescribe, or replace professional or human support.
+      </p>
+      <p class="modal-text">
+        <strong>Crisis Support (24/7):</strong><br />
+        • India Tele-MANAS: <a href="tel:14416"><strong>14416</strong></a> or <a href="tel:18008914416"><strong>1-800-891-4416</strong></a><br />
+        • Elsewhere: Contact local emergency services or a local crisis line, and reach out to someone you trust nearby.
+      </p>
+      <div class="modal-actions">
+        <button class="primary-btn" id="closeInfoConfirmBtn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7-Day Mood History Modal -->
+  <div class="modal-backdrop hidden" id="moodModal" role="dialog" aria-modal="true" aria-labelledby="moodModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="moodModalTitle">Last 7 Days Mood History</h2>
+        <button class="icon-btn" id="closeMoodModalBtn" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="modal-text">Your mood check-ins are stored locally in this browser to help you notice gentle patterns.</p>
+      <svg class="mood-svg modal-svg" id="modalMoodSvg" viewBox="0 0 340 120" role="img" aria-label="Detailed 7-day mood history chart"></svg>
+      <div class="modal-actions">
+        <button class="primary-btn" id="closeMoodConfirmBtn" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

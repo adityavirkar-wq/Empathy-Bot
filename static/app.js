@@ -1,0 +1,966 @@
+/* Empathy Bot — ChatGPT-style calm UI, localStorage persistence, streaming, & mindfulness widgets */
+
+const STORAGE_CHATS_KEY = "empathy_bot_chats_v1";
+const STORAGE_ACTIVE_KEY = "empathy_bot_active_chat_v1";
+const STORAGE_THEME_KEY = "empathy_bot_theme_v1";
+const STORAGE_MOOD_KEY = "empathy_bot_mood_history_v1";
+
+const GROUNDING_STEPS = [
+  { count: "5", label: "See", prompt: "Look gently around you and notice 5 things you can see right now—even small details like light or texture." },
+  { count: "4", label: "Feel", prompt: "Notice 4 things you can physically feel—your feet on the floor, your clothes, or the chair supporting you." },
+  { count: "3", label: "Hear", prompt: "Pause and listen for 3 sounds near or far, without judging them." },
+  { count: "2", label: "Smell", prompt: "Notice 2 scents in the air right now, or think of 2 calming smells you enjoy." },
+  { count: "1", label: "Taste", prompt: "Notice 1 thing you can taste, or take one slow appreciative sip of breath." },
+];
+
+const BREATH_PHASES = [
+  { label: "Inhale", cls: "inhale" },
+  { label: "Hold", cls: "hold-full" },
+  { label: "Exhale", cls: "exhale" },
+  { label: "Hold", cls: "hold-empty" },
+];
+
+const state = {
+  chats: loadJsonStorage(STORAGE_CHATS_KEY, []),
+  activeChatId: localStorage.getItem(STORAGE_ACTIVE_KEY) || null,
+  moodHistory: loadJsonStorage(STORAGE_MOOD_KEY, []),
+  selectedMood: null,
+  providerOverride: sessionStorage.getItem("empathy_provider") || "",
+  apiKeyOverride: sessionStorage.getItem("empathy_api_key") || "",
+  isBusy: false,
+  breathingTimer: null,
+  breathingPaused: false,
+  breathingPhaseIdx: 0,
+  breathingSecLeft: 4,
+};
+
+const appLayout = document.getElementById("appLayout");
+const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+const chatHistoryList = document.getElementById("chatHistoryList");
+const emptyState = document.getElementById("emptyState");
+const conversationColumn = document.getElementById("conversationColumn");
+const scrollRegion = document.getElementById("scrollRegion");
+const scrollBottomBtn = document.getElementById("scrollBottomBtn");
+const messageInput = document.getElementById("messageInput");
+const sendBtn = document.getElementById("sendBtn");
+const chatForm = document.getElementById("chatForm");
+const providerBadge = document.getElementById("providerBadge");
+const dailyQuoteText = document.getElementById("dailyQuoteText");
+const moodFeedbackText = document.getElementById("moodFeedbackText");
+const emptyMoodSvg = document.getElementById("emptyMoodSvg");
+const modalMoodSvg = document.getElementById("modalMoodSvg");
+const moodChartSummary = document.getElementById("moodChartSummary");
+
+const insertBreathingBtn = document.getElementById("insertBreathingBtn");
+const insertGroundingBtn = document.getElementById("insertGroundingBtn");
+
+function loadJsonStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveChats() {
+  localStorage.setItem(STORAGE_CHATS_KEY, JSON.stringify(state.chats));
+  if (state.activeChatId) {
+    localStorage.setItem(STORAGE_ACTIVE_KEY, state.activeChatId);
+  } else {
+    localStorage.removeItem(STORAGE_ACTIVE_KEY);
+  }
+}
+
+function getActiveChat() {
+  return state.chats.find((c) => c.id === state.activeChatId) || null;
+}
+
+function createChatSession() {
+  const chat = {
+    id: `chat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    title: "New reflection",
+    messages: [],
+    activeExercise: null,
+    exerciseStep: 0,
+    crisisFlagged: false,
+    widgets: [],
+    updatedAt: Date.now(),
+  };
+  state.chats.unshift(chat);
+  state.activeChatId = chat.id;
+  saveChats();
+  return chat;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatInlineMarkdown(escapedLine) {
+  return escapedLine
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*(.+?)\*/g, "<em>$1</em>")
+    .replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+
+function renderMarkdownSafe(text) {
+  const escaped = escapeHtml(text || "");
+  const lines = escaped.split(/\r?\n/);
+  const html = [];
+  let inUl = false;
+  let inOl = false;
+
+  const closeLists = () => {
+    if (inUl) { html.push("</ul>"); inUl = false; }
+    if (inOl) { html.push("</ol>"); inOl = false; }
+  };
+
+  for (const line of lines) {
+    const ulMatch = line.match(/^\s*[-*]\s+(.+)$/);
+    const olMatch = line.match(/^\s*\d+\.\s+(.+)$/);
+    if (ulMatch) {
+      if (inOl) { html.push("</ol>"); inOl = false; }
+      if (!inUl) { html.push("<ul>"); inUl = true; }
+      html.push(`<li>${formatInlineMarkdown(ulMatch[1])}</li>`);
+    } else if (olMatch) {
+      if (inUl) { html.push("</ul>"); inUl = false; }
+      if (!inOl) { html.push("<ol>"); inOl = true; }
+      html.push(`<li>${formatInlineMarkdown(olMatch[1])}</li>`);
+    } else if (!line.trim()) {
+      closeLists();
+    } else {
+      closeLists();
+      html.push(`<p>${formatInlineMarkdown(line)}</p>`);
+    }
+  }
+  closeLists();
+  return html.join("") || `<p>${escapeHtml(text)}</p>`;
+}
+
+function applyTheme(theme) {
+  const chosen = theme || localStorage.getItem(STORAGE_THEME_KEY) || "dark";
+  document.documentElement.setAttribute("data-theme", chosen);
+  localStorage.setItem(STORAGE_THEME_KEY, chosen);
+  const icon = document.getElementById("themeIcon");
+  const label = document.getElementById("themeLabel");
+  if (chosen === "dark") {
+    icon.textContent = "☀️";
+    label.textContent = "Light mode";
+  } else {
+    icon.textContent = "🌙";
+    label.textContent = "Dark mode";
+  }
+}
+
+function renderSidebarHistory() {
+  chatHistoryList.innerHTML = "";
+  if (!state.chats.length) {
+    const empty = document.createElement("p");
+    empty.className = "privacy-note";
+    empty.textContent = "No saved chats yet.";
+    chatHistoryList.appendChild(empty);
+    return;
+  }
+
+  state.chats.forEach((chat) => {
+    const row = document.createElement("div");
+    row.className = `chat-item ${chat.id === state.activeChatId ? "active" : ""}`;
+    row.tabIndex = 0;
+    row.setAttribute("role", "button");
+    row.setAttribute("aria-label", `Open chat ${chat.title}`);
+
+    const titleSpan = document.createElement("span");
+    titleSpan.className = "chat-item-title";
+    titleSpan.textContent = chat.title;
+
+    const actions = document.createElement("div");
+    actions.className = "chat-item-actions";
+
+    const renameBtn = document.createElement("button");
+    renameBtn.type = "button";
+    renameBtn.className = "mini-icon-btn";
+    renameBtn.textContent = "✎";
+    renameBtn.title = "Rename chat";
+    renameBtn.setAttribute("aria-label", "Rename chat");
+    renameBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const next = prompt("Rename chat:", chat.title);
+      if (next && next.trim()) {
+        chat.title = next.trim().slice(0, 50);
+        saveChats();
+        renderSidebarHistory();
+      }
+    });
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "mini-icon-btn";
+    deleteBtn.textContent = "🗑";
+    deleteBtn.title = "Delete chat";
+    deleteBtn.setAttribute("aria-label", "Delete chat");
+    deleteBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      state.chats = state.chats.filter((c) => c.id !== chat.id);
+      if (state.activeChatId === chat.id) {
+        state.activeChatId = state.chats[0]?.id || null;
+      }
+      saveChats();
+      renderCurrentChat();
+      renderSidebarHistory();
+    });
+
+    actions.append(renameBtn, deleteBtn);
+    row.append(titleSpan, actions);
+
+    const openChat = () => {
+      state.activeChatId = chat.id;
+      saveChats();
+      closeMobileSidebar();
+      renderCurrentChat();
+      renderSidebarHistory();
+    };
+    row.addEventListener("click", openChat);
+    row.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openChat();
+      }
+    });
+
+    chatHistoryList.appendChild(row);
+  });
+}
+
+function updateExerciseToolsAvailability(crisisFlagged) {
+  insertBreathingBtn.disabled = Boolean(crisisFlagged);
+  insertGroundingBtn.disabled = Boolean(crisisFlagged);
+}
+
+function renderCurrentChat() {
+  stopBreathingTimer();
+  const chat = getActiveChat();
+  conversationColumn.innerHTML = "";
+
+  if (!chat || (!chat.messages.length && !(chat.widgets || []).length)) {
+    emptyState.classList.remove("hidden");
+    conversationColumn.classList.add("hidden");
+    updateExerciseToolsAvailability(false);
+    renderMoodChart(emptyMoodSvg, 260, 72);
+    return;
+  }
+
+  emptyState.classList.add("hidden");
+  conversationColumn.classList.remove("hidden");
+  updateExerciseToolsAvailability(chat.crisisFlagged);
+
+  chat.messages.forEach((msg, idx) => {
+    if (msg.role === "user") {
+      appendUserRow(msg.content);
+    } else {
+      appendBotRow(msg, idx, false);
+    }
+  });
+
+  if (!chat.crisisFlagged && chat.widgets) {
+    chat.widgets.forEach((w) => {
+      if (w === "breathing") renderInlineBreathingCard();
+      if (w === "grounding") renderInlineGroundingCard();
+    });
+  }
+
+  scrollToBottom(false);
+}
+
+function appendUserRow(text) {
+  const row = document.createElement("div");
+  row.className = "msg-row user";
+  const bubble = document.createElement("div");
+  bubble.className = "user-bubble";
+  bubble.textContent = text;
+  row.appendChild(bubble);
+  conversationColumn.appendChild(row);
+}
+
+function appendBotRow(msgObj, msgIndex, streamWords) {
+  const row = document.createElement("div");
+  row.className = "msg-row bot";
+
+  const avatar = document.createElement("div");
+  avatar.className = "bot-avatar";
+  avatar.setAttribute("aria-hidden", "true");
+  avatar.textContent = "🌿";
+
+  const body = document.createElement("div");
+  body.className = "bot-body";
+
+  const content = document.createElement("div");
+  content.className = "bot-content";
+  body.appendChild(content);
+
+  if (msgObj.isCrisis) {
+    const crisisCard = buildCrisisCard();
+    body.appendChild(crisisCard);
+  }
+
+  const actions = document.createElement("div");
+  actions.className = "bot-actions";
+
+  const copyBtn = document.createElement("button");
+  copyBtn.type = "button";
+  copyBtn.className = "msg-action-btn";
+  copyBtn.textContent = "Copy";
+  copyBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(msgObj.content);
+      copyBtn.textContent = "Copied!";
+      setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400);
+    } catch {
+      copyBtn.textContent = "Copy failed";
+    }
+  });
+
+  const regenBtn = document.createElement("button");
+  regenBtn.type = "button";
+  regenBtn.className = "msg-action-btn";
+  regenBtn.textContent = "Regenerate";
+  regenBtn.addEventListener("click", () => regenerateReply(msgIndex));
+
+  const upBtn = document.createElement("button");
+  upBtn.type = "button";
+  upBtn.className = `msg-action-btn ${msgObj.rating === "up" ? "active" : ""}`;
+  upBtn.textContent = "👍";
+  upBtn.setAttribute("aria-label", "Thumbs up");
+  upBtn.addEventListener("click", () => submitFeedback(msgObj, "up", upBtn, downBtn));
+
+  const downBtn = document.createElement("button");
+  downBtn.type = "button";
+  downBtn.className = `msg-action-btn ${msgObj.rating === "down" ? "active" : ""}`;
+  downBtn.textContent = "👎";
+  downBtn.setAttribute("aria-label", "Thumbs down");
+  downBtn.addEventListener("click", () => submitFeedback(msgObj, "down", upBtn, downBtn));
+
+  actions.append(copyBtn, regenBtn, upBtn, downBtn);
+  body.appendChild(actions);
+
+  row.append(avatar, body);
+  conversationColumn.appendChild(row);
+
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!streamWords || reducedMotion) {
+    content.innerHTML = renderMarkdownSafe(msgObj.content);
+    scrollToBottom(true);
+    return;
+  }
+
+  // Word-by-word streaming effect
+  const words = msgObj.content.split(/(\s+)/);
+  let cursor = 0;
+  let built = "";
+  const timer = setInterval(() => {
+    const chunk = words.slice(cursor, cursor + 3).join("");
+    built += chunk;
+    cursor += 3;
+    content.innerHTML = renderMarkdownSafe(built);
+    scrollToBottom(false);
+    if (cursor >= words.length) {
+      clearInterval(timer);
+      content.innerHTML = renderMarkdownSafe(msgObj.content);
+    }
+  }, 24);
+}
+
+function buildCrisisCard() {
+  const card = document.createElement("div");
+  card.className = "crisis-card";
+  card.setAttribute("role", "alert");
+  card.innerHTML = `
+    <h3>You matter, and immediate support is available</h3>
+    <p>Please pause any exercises and connect with someone who can help right now—India Tele-MANAS (24/7, free): <strong>14416</strong> or <strong>1-800-891-4416</strong>, or your local emergency number.</p>
+    <div class="crisis-actions">
+      <a class="call-btn" href="tel:14416">Call Tele-MANAS 14416</a>
+      <a class="call-btn secondary" href="tel:18008914416">Call 1-800-891-4416</a>
+    </div>
+  `;
+  return card;
+}
+
+function appendTypingIndicator() {
+  const row = document.createElement("div");
+  row.className = "msg-row bot";
+  row.innerHTML = `
+    <div class="bot-avatar" aria-hidden="true">🌿</div>
+    <div class="bot-body">
+      <div class="typing-dots" aria-label="Empathy Bot is typing">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  `;
+  conversationColumn.appendChild(row);
+  scrollToBottom(true);
+  return row;
+}
+
+async function submitFeedback(msgObj, rating, upBtn, downBtn) {
+  msgObj.rating = rating;
+  upBtn.classList.toggle("active", rating === "up");
+  downBtn.classList.toggle("active", rating === "down");
+  saveChats();
+  try {
+    await fetch("/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rating, message_id: msgObj.id || "" }),
+    });
+  } catch {
+    // Feedback UI state remains saved locally
+  }
+}
+
+async function sendMessage(text, options = {}) {
+  const cleaned = text.trim();
+  if (!cleaned || state.isBusy) return;
+
+  let chat = getActiveChat();
+  if (!chat) chat = createChatSession();
+
+  if (!chat.messages.length) {
+    chat.title = cleaned.length > 38 ? `${cleaned.slice(0, 38)}…` : cleaned;
+  }
+
+  emptyState.classList.add("hidden");
+  conversationColumn.classList.remove("hidden");
+
+  const historyForServer = chat.messages.map((m) => ({ role: m.role, content: m.content }));
+  if (!options.skipUserAppend) {
+    chat.messages.push({ id: `m_${Date.now()}`, role: "user", content: cleaned });
+    appendUserRow(cleaned);
+  }
+
+  chat.updatedAt = Date.now();
+  saveChats();
+  renderSidebarHistory();
+
+  state.isBusy = true;
+  updateSendDisabled();
+  const typingRow = appendTypingIndicator();
+
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: cleaned,
+        history: historyForServer,
+        active_exercise: chat.activeExercise,
+        exercise_step: chat.exerciseStep,
+        provider: state.providerOverride || undefined,
+        api_key: state.apiKeyOverride || undefined,
+        mood: state.selectedMood || undefined,
+      }),
+    });
+    const data = await res.json();
+    typingRow.remove();
+
+    if (!res.ok) {
+      const errMsg = { id: `m_${Date.now()}`, role: "assistant", content: data.error || "Something went gently wrong." };
+      chat.messages.push(errMsg);
+      appendBotRow(errMsg, chat.messages.length - 1, true);
+      saveChats();
+      return;
+    }
+
+    const isCrisis = data.safety_category === "crisis";
+    chat.activeExercise = data.active_exercise;
+    chat.exerciseStep = data.exercise_step || 0;
+
+    if (isCrisis) {
+      chat.crisisFlagged = true;
+      chat.widgets = [];
+      stopBreathingTimer();
+      document.querySelectorAll(".exercise-inline-card").forEach((el) => el.remove());
+      updateExerciseToolsAvailability(true);
+    }
+
+    const botMsg = {
+      id: `m_${Date.now()}`,
+      role: "assistant",
+      content: data.reply,
+      isCrisis,
+    };
+    chat.messages.push(botMsg);
+    saveChats();
+    appendBotRow(botMsg, chat.messages.length - 1, true);
+
+    if (!isCrisis && options.openExerciseWidget === "box_breathing") {
+      openExerciseInChat("breathing");
+    }
+
+    if (data.provider_used && data.provider_used !== "safety-guardrail") {
+      providerBadge.textContent = data.provider_used;
+    }
+  } catch {
+    typingRow.remove();
+    const offlineMsg = {
+      id: `m_${Date.now()}`,
+      role: "assistant",
+      content: "I lost connection with the local server for a moment. Please try again in a second.",
+    };
+    chat.messages.push(offlineMsg);
+    appendBotRow(offlineMsg, chat.messages.length - 1, false);
+  } finally {
+    state.isBusy = false;
+    updateSendDisabled();
+    messageInput.focus();
+  }
+}
+
+async function regenerateReply(botMsgIndex) {
+  const chat = getActiveChat();
+  if (!chat || state.isBusy) return;
+  let userPrompt = null;
+  for (let i = botMsgIndex - 1; i >= 0; i -= 1) {
+    if (chat.messages[i].role === "user") {
+      userPrompt = chat.messages[i].content;
+      chat.messages = chat.messages.slice(0, i + 1);
+      break;
+    }
+  }
+  if (!userPrompt) return;
+  saveChats();
+  renderCurrentChat();
+  await sendMessage(userPrompt, { skipUserAppend: true });
+}
+
+/* Inline 4-4-4-4 Breathing Card */
+function openExerciseInChat(type) {
+  const chat = getActiveChat() || createChatSession();
+  if (chat.crisisFlagged) return;
+  emptyState.classList.add("hidden");
+  conversationColumn.classList.remove("hidden");
+  if (!chat.widgets) chat.widgets = [];
+  if (!chat.widgets.includes(type)) {
+    chat.widgets.push(type);
+    saveChats();
+    if (type === "breathing") renderInlineBreathingCard();
+    if (type === "grounding") renderInlineGroundingCard();
+    renderSidebarHistory();
+  }
+  scrollToBottom(true);
+}
+
+function renderInlineBreathingCard() {
+  if (document.getElementById("inlineBreathingCard")) return;
+  const card = document.createElement("div");
+  card.className = "inline-card exercise-inline-card";
+  card.id = "inlineBreathingCard";
+  card.innerHTML = `
+    <div class="inline-card-header">
+      <h3>Box Breathing (4-4-4-4)</h3>
+      <button class="mini-icon-btn" type="button" id="closeBreathingCardBtn" aria-label="Remove breathing card">✕</button>
+    </div>
+    <div class="breathing-visual-wrap">
+      <div class="breath-circle" id="breathCircle">
+        <div class="breath-inner">
+          <span class="breath-phase-label" id="breathPhaseLabel">Ready</span>
+          <span class="breath-timer-label" id="breathTimerLabel">4s</span>
+        </div>
+      </div>
+      <div class="inline-card-controls">
+        <button class="primary-btn" type="button" id="breathStartBtn">Start</button>
+        <button class="ghost-btn" type="button" id="breathPauseBtn">Pause</button>
+        <button class="ghost-btn" type="button" id="breathStopBtn">Stop</button>
+      </div>
+    </div>
+  `;
+  conversationColumn.appendChild(card);
+
+  document.getElementById("breathStartBtn").addEventListener("click", startBreathingTimer);
+  document.getElementById("breathPauseBtn").addEventListener("click", pauseBreathingTimer);
+  document.getElementById("breathStopBtn").addEventListener("click", stopBreathingTimer);
+  document.getElementById("closeBreathingCardBtn").addEventListener("click", () => {
+    stopBreathingTimer();
+    card.remove();
+    const chat = getActiveChat();
+    if (chat) {
+      chat.widgets = (chat.widgets || []).filter((w) => w !== "breathing");
+      saveChats();
+    }
+  });
+}
+
+function updateBreathingVisual() {
+  const circle = document.getElementById("breathCircle");
+  const phaseEl = document.getElementById("breathPhaseLabel");
+  const timerEl = document.getElementById("breathTimerLabel");
+  if (!circle || !phaseEl || !timerEl) return;
+  const phase = BREATH_PHASES[state.breathingPhaseIdx];
+  circle.className = `breath-circle ${phase.cls}`;
+  phaseEl.textContent = phase.label;
+  timerEl.textContent = `${state.breathingSecLeft}s`;
+}
+
+function startBreathingTimer() {
+  if (state.breathingTimer) return;
+  if (!state.breathingPaused) {
+    state.breathingPhaseIdx = 0;
+    state.breathingSecLeft = 4;
+  }
+  state.breathingPaused = false;
+  updateBreathingVisual();
+  state.breathingTimer = setInterval(() => {
+    state.breathingSecLeft -= 1;
+    if (state.breathingSecLeft <= 0) {
+      state.breathingPhaseIdx = (state.breathingPhaseIdx + 1) % BREATH_PHASES.length;
+      state.breathingSecLeft = 4;
+    }
+    updateBreathingVisual();
+  }, 1000);
+}
+
+function pauseBreathingTimer() {
+  if (state.breathingTimer) {
+    clearInterval(state.breathingTimer);
+    state.breathingTimer = null;
+    state.breathingPaused = true;
+  }
+}
+
+function stopBreathingTimer() {
+  if (state.breathingTimer) {
+    clearInterval(state.breathingTimer);
+    state.breathingTimer = null;
+  }
+  state.breathingPaused = false;
+  state.breathingPhaseIdx = 0;
+  state.breathingSecLeft = 4;
+  const circle = document.getElementById("breathCircle");
+  const phaseEl = document.getElementById("breathPhaseLabel");
+  const timerEl = document.getElementById("breathTimerLabel");
+  if (circle) circle.className = "breath-circle";
+  if (phaseEl) phaseEl.textContent = "Ready";
+  if (timerEl) timerEl.textContent = "4s";
+}
+
+/* Inline 5-4-3-2-1 Grounding Card */
+function renderInlineGroundingCard() {
+  if (document.getElementById("inlineGroundingCard")) return;
+  let stepIdx = 0;
+  const card = document.createElement("div");
+  card.className = "inline-card exercise-inline-card";
+  card.id = "inlineGroundingCard";
+
+  const drawStep = () => {
+    const done = stepIdx >= GROUNDING_STEPS.length;
+    const step = GROUNDING_STEPS[Math.min(stepIdx, GROUNDING_STEPS.length - 1)];
+    card.innerHTML = `
+      <div class="inline-card-header">
+        <h3>5-4-3-2-1 Grounding</h3>
+        <button class="mini-icon-btn" type="button" id="closeGroundingBtn" aria-label="Remove grounding card">✕</button>
+      </div>
+      ${
+        done
+          ? `<p class="grounding-prompt">You anchored yourself right back into the present moment. Take one soft breath here.</p>
+             <div class="inline-card-controls">
+               <button class="ghost-btn" type="button" id="groundRestartBtn">Start again</button>
+             </div>`
+          : `<div class="grounding-progress">Step ${stepIdx + 1} of 5 · ${step.count} things you ${step.label}</div>
+             <p class="grounding-prompt">${step.prompt}</p>
+             <div class="inline-card-controls">
+               <button class="primary-btn" type="button" id="groundNextBtn">${stepIdx === 4 ? "Finish" : "Next step →"}</button>
+             </div>`
+      }
+    `;
+    card.querySelector("#closeGroundingBtn").addEventListener("click", () => {
+      card.remove();
+      const chat = getActiveChat();
+      if (chat) {
+        chat.widgets = (chat.widgets || []).filter((w) => w !== "grounding");
+        saveChats();
+      }
+    });
+    const nextBtn = card.querySelector("#groundNextBtn");
+    if (nextBtn) nextBtn.addEventListener("click", () => { stepIdx += 1; drawStep(); });
+    const restartBtn = card.querySelector("#groundRestartBtn");
+    if (restartBtn) restartBtn.addEventListener("click", () => { stepIdx = 0; drawStep(); });
+  };
+
+  drawStep();
+  conversationColumn.appendChild(card);
+}
+
+/* 7-Day Mood History SVG Chart */
+function logMoodCheckIn(moodLabel, score, emoji) {
+  const today = new Date().toISOString().slice(0, 10);
+  const existingIdx = state.moodHistory.findIndex((entry) => entry.date === today);
+  const record = { date: today, mood: moodLabel, score: Number(score), emoji };
+  if (existingIdx >= 0) {
+    state.moodHistory[existingIdx] = record;
+  } else {
+    state.moodHistory.push(record);
+  }
+  state.moodHistory = state.moodHistory.slice(-14);
+  localStorage.setItem(STORAGE_MOOD_KEY, JSON.stringify(state.moodHistory));
+  state.selectedMood = `${emoji} ${moodLabel}`;
+  moodFeedbackText.textContent = `Checked in: ${emoji} ${moodLabel}`;
+  renderMoodChart(emptyMoodSvg, 260, 72);
+  renderMoodChart(modalMoodSvg, 340, 120);
+}
+
+function renderMoodChart(svgEl, width, height) {
+  if (!svgEl) return;
+  const days = [];
+  for (let i = 6; i >= 0; i -= 1) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const iso = d.toISOString().slice(0, 10);
+    const found = state.moodHistory.find((m) => m.date === iso);
+    days.push({
+      label: d.toLocaleDateString(undefined, { weekday: "narrow" }),
+      score: found ? found.score : null,
+      emoji: found ? found.emoji : "·",
+    });
+  }
+
+  const loggedCount = days.filter((d) => d.score !== null).length;
+  if (moodChartSummary) {
+    moodChartSummary.textContent = loggedCount ? `${loggedCount}/7 days logged` : "Tap a mood above to log today";
+  }
+
+  const padX = 20;
+  const topY = 14;
+  const bottomY = height - 22;
+  const spanX = (width - padX * 2) / 6;
+
+  const points = [];
+  const dots = [];
+  const labels = [];
+
+  days.forEach((d, i) => {
+    const x = padX + i * spanX;
+    labels.push(`<text x="${x}" y="${height - 5}" text-anchor="middle" fill="var(--text-muted)" font-size="10">${d.label}</text>`);
+    if (d.score !== null) {
+      const y = bottomY - ((d.score - 1) / 4) * (bottomY - topY);
+      points.push(`${x},${y}`);
+      dots.push(`<circle cx="${x}" cy="${y}" r="4.5" fill="var(--accent)" />`);
+      dots.push(`<text x="${x}" y="${y - 8}" text-anchor="middle" font-size="10">${d.emoji}</text>`);
+    } else {
+      dots.push(`<circle cx="${x}" cy="${(topY + bottomY) / 2}" r="2.5" fill="var(--border)" />`);
+    }
+  });
+
+  const polyline = points.length >= 2
+    ? `<polyline fill="none" stroke="var(--lavender)" stroke-width="2" stroke-linecap="round" points="${points.join(" ")}" />`
+    : "";
+
+  svgEl.innerHTML = `
+    <line x1="${padX}" y1="${bottomY}" x2="${width - padX}" y2="${bottomY}" stroke="var(--border)" stroke-width="1" />
+    ${polyline}
+    ${dots.join("")}
+    ${labels.join("")}
+  `;
+}
+
+function scrollToBottom(smooth) {
+  scrollRegion.scrollTo({
+    top: scrollRegion.scrollHeight,
+    behavior: smooth ? "smooth" : "auto",
+  });
+}
+
+function updateSendDisabled() {
+  sendBtn.disabled = state.isBusy || !messageInput.value.trim();
+}
+
+function closeMobileSidebar() {
+  appLayout.classList.remove("sidebar-open");
+  sidebarBackdrop.classList.add("hidden");
+}
+
+/* Event Bindings */
+document.getElementById("sidebarToggleBtn").addEventListener("click", () => {
+  if (window.innerWidth <= 820) {
+    const open = appLayout.classList.toggle("sidebar-open");
+    sidebarBackdrop.classList.toggle("hidden", !open);
+  } else {
+    appLayout.classList.toggle("sidebar-collapsed");
+  }
+});
+
+document.getElementById("closeSidebarBtn").addEventListener("click", closeMobileSidebar);
+sidebarBackdrop.addEventListener("click", closeMobileSidebar);
+
+document.getElementById("newChatBtn").addEventListener("click", () => {
+  state.activeChatId = null;
+  state.selectedMood = null;
+  moodFeedbackText.textContent = "";
+  document.querySelectorAll(".mood-chip").forEach((b) => b.classList.remove("selected"));
+  saveChats();
+  closeMobileSidebar();
+  renderCurrentChat();
+  renderSidebarHistory();
+  messageInput.focus();
+});
+
+document.getElementById("clearAllChatsBtn").addEventListener("click", () => {
+  if (!state.chats.length) return;
+  state.chats = [];
+  state.activeChatId = null;
+  saveChats();
+  renderCurrentChat();
+  renderSidebarHistory();
+});
+
+document.getElementById("themeToggleBtn").addEventListener("click", () => {
+  const current = document.documentElement.getAttribute("data-theme") || "dark";
+  applyTheme(current === "dark" ? "light" : "dark");
+});
+
+document.querySelectorAll(".mood-chip").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".mood-chip").forEach((b) => b.classList.remove("selected"));
+    btn.classList.add("selected");
+    logMoodCheckIn(btn.dataset.mood, btn.dataset.score, btn.dataset.emoji);
+  });
+});
+
+document.querySelectorAll(".suggestion-card").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    sendMessage(btn.dataset.prompt || "", { openExerciseWidget: btn.dataset.exercise });
+  });
+});
+
+insertBreathingBtn.addEventListener("click", () => {
+  closeMobileSidebar();
+  openExerciseInChat("breathing");
+});
+
+insertGroundingBtn.addEventListener("click", () => {
+  closeMobileSidebar();
+  openExerciseInChat("grounding");
+});
+
+chatForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const val = messageInput.value;
+  messageInput.value = "";
+  messageInput.style.height = "auto";
+  updateSendDisabled();
+  sendMessage(val);
+});
+
+messageInput.addEventListener("input", () => {
+  messageInput.style.height = "auto";
+  messageInput.style.height = `${Math.min(messageInput.scrollHeight, 160)}px`;
+  updateSendDisabled();
+});
+
+messageInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    if (!sendBtn.disabled) chatForm.requestSubmit();
+  }
+});
+
+scrollRegion.addEventListener("scroll", () => {
+  const distanceFromBottom = scrollRegion.scrollHeight - scrollRegion.scrollTop - scrollRegion.clientHeight;
+  scrollBottomBtn.classList.toggle("hidden", distanceFromBottom < 120);
+});
+
+scrollBottomBtn.addEventListener("click", () => scrollToBottom(true));
+
+document.getElementById("wrapUpBtn").addEventListener("click", async () => {
+  const chat = getActiveChat();
+  if (!chat || !chat.messages.length || state.isBusy) return;
+  state.isBusy = true;
+  const typingRow = appendTypingIndicator();
+  try {
+    const res = await fetch("/api/close", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        history: chat.messages.map((m) => ({ role: m.role, content: m.content })),
+        provider: state.providerOverride || undefined,
+        api_key: state.apiKeyOverride || undefined,
+      }),
+    });
+    const data = await res.json();
+    typingRow.remove();
+    const botMsg = { id: `m_${Date.now()}`, role: "assistant", content: data.reply };
+    chat.messages.push(botMsg);
+    saveChats();
+    appendBotRow(botMsg, chat.messages.length - 1, true);
+  } catch {
+    typingRow.remove();
+  } finally {
+    state.isBusy = false;
+  }
+});
+
+/* Modals */
+const settingsModal = document.getElementById("settingsModal");
+const infoModal = document.getElementById("infoModal");
+const moodModal = document.getElementById("moodModal");
+const providerSelect = document.getElementById("providerSelect");
+const apiKeyInput = document.getElementById("apiKeyInput");
+
+document.getElementById("settingsBtn").addEventListener("click", () => {
+  providerSelect.value = state.providerOverride;
+  apiKeyInput.value = state.apiKeyOverride;
+  settingsModal.classList.remove("hidden");
+});
+document.getElementById("closeSettingsBtn").addEventListener("click", () => settingsModal.classList.add("hidden"));
+document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+  state.providerOverride = providerSelect.value;
+  state.apiKeyOverride = apiKeyInput.value.trim();
+  sessionStorage.setItem("empathy_provider", state.providerOverride);
+  sessionStorage.setItem("empathy_api_key", state.apiKeyOverride);
+  providerBadge.textContent = state.providerOverride ? `${state.providerOverride} (session)` : "Auto";
+  settingsModal.classList.add("hidden");
+});
+document.getElementById("clearKeyBtn").addEventListener("click", () => {
+  state.providerOverride = "";
+  state.apiKeyOverride = "";
+  providerSelect.value = "";
+  apiKeyInput.value = "";
+  sessionStorage.removeItem("empathy_provider");
+  sessionStorage.removeItem("empathy_api_key");
+  settingsModal.classList.add("hidden");
+});
+
+document.getElementById("infoBtn").addEventListener("click", () => infoModal.classList.remove("hidden"));
+document.getElementById("closeInfoBtn").addEventListener("click", () => infoModal.classList.add("hidden"));
+document.getElementById("closeInfoConfirmBtn").addEventListener("click", () => infoModal.classList.add("hidden"));
+
+document.getElementById("openMoodChartBtn").addEventListener("click", () => {
+  renderMoodChart(modalMoodSvg, 340, 120);
+  moodModal.classList.remove("hidden");
+});
+document.getElementById("closeMoodModalBtn").addEventListener("click", () => moodModal.classList.add("hidden"));
+document.getElementById("closeMoodConfirmBtn").addEventListener("click", () => moodModal.classList.add("hidden"));
+
+async function bootstrap() {
+  applyTheme(localStorage.getItem(STORAGE_THEME_KEY) || "dark");
+  renderSidebarHistory();
+  renderCurrentChat();
+  renderMoodChart(emptyMoodSvg, 260, 72);
+  try {
+    const res = await fetch("/api/health");
+    const data = await res.json();
+    if (data.daily_quote?.quote) {
+      dailyQuoteText.textContent = data.daily_quote.quote;
+    }
+    if (!state.providerOverride) {
+      providerBadge.textContent = data.provider === "fallback" ? "Local Compassion Engine" : `${data.provider} (${data.model})`;
+    }
+  } catch {
+    providerBadge.textContent = "Offline";
+  }
+}
+
+bootstrap();
