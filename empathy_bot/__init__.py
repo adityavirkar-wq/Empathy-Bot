@@ -3,7 +3,7 @@
 import os
 from typing import Any, Dict, List, Optional
 
-from .fallback import generate_fallback_reply, generate_gentle_closing
+from .fallback import detect_emotion, detect_language, generate_fallback_reply, generate_gentle_closing
 from .llm import call_gemini, call_groq, resolve_provider_config
 from .safety import evaluate_safety
 
@@ -22,6 +22,7 @@ def _try_llm_reply(
     provider_override: Optional[str],
     api_key_override: Optional[str],
     mood: Optional[str] = None,
+    language: Optional[str] = None,
 ) -> Optional[Dict[str, str]]:
     """Attempt an external free-tier LLM call, returning None on fallback or failure."""
     config = resolve_provider_config(provider_override, api_key_override)
@@ -30,7 +31,12 @@ def _try_llm_reply(
     key = _resolve_key(config.provider, api_key_override)
     if not key:
         return None
-    prompt_message = f"[User mood check-in: {mood}]\n{message}" if mood else message
+    hints = []
+    if mood:
+        hints.append(f"User mood check-in: {mood}")
+    if language and language.strip().lower() != "auto":
+        hints.append(f"Reply strictly in this language/style: {language.strip()}")
+    prompt_message = f"[{'; '.join(hints)}]\n{message}" if hints else message
     try:
         if config.provider == "gemini":
             text = call_gemini(prompt_message, history, key, config.model)
@@ -49,9 +55,12 @@ def process_chat_turn(
     provider_override: Optional[str] = None,
     api_key_override: Optional[str] = None,
     mood: Optional[str] = None,
+    language: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Handle one conversational turn with safety rules taking absolute precedence."""
     history = history or []
+    resolved_lang = detect_language(message, language)
+    _, emotion_label, _ = detect_emotion(message, resolved_lang)
     safety = evaluate_safety(message)
 
     if safety.triggered and safety.response:
@@ -62,10 +71,19 @@ def process_chat_turn(
             "active_exercise": None if safety.stop_exercises else active_exercise,
             "exercise_step": 0 if safety.stop_exercises else exercise_step,
             "provider_used": "safety-guardrail",
+            "detected_emotion": emotion_label,
+            "reply_language": resolved_lang,
         }
 
     if not active_exercise:
-        llm_result = _try_llm_reply(message, history, provider_override, api_key_override, mood=mood)
+        llm_result = _try_llm_reply(
+            message,
+            history,
+            provider_override,
+            api_key_override,
+            mood=mood,
+            language=language,
+        )
         if llm_result:
             return {
                 "reply": llm_result["reply"],
@@ -74,13 +92,16 @@ def process_chat_turn(
                 "active_exercise": active_exercise,
                 "exercise_step": exercise_step,
                 "provider_used": llm_result["provider_used"],
+                "detected_emotion": emotion_label,
+                "reply_language": resolved_lang,
             }
 
-    reply, next_ex, next_step = generate_fallback_reply(
+    reply, next_ex, next_step, detected_emotion, used_lang = generate_fallback_reply(
         message=message,
         history=history,
         active_exercise=active_exercise,
         exercise_step=exercise_step,
+        language_override=language,
     )
     return {
         "reply": reply,
@@ -89,6 +110,8 @@ def process_chat_turn(
         "active_exercise": next_ex,
         "exercise_step": next_step,
         "provider_used": "local-compassion-engine",
+        "detected_emotion": detected_emotion,
+        "reply_language": used_lang,
     }
 
 
@@ -96,6 +119,7 @@ def close_conversation(
     history: Optional[List[Dict[str, str]]] = None,
     provider_override: Optional[str] = None,
     api_key_override: Optional[str] = None,
+    language: Optional[str] = None,
 ) -> Dict[str, str]:
     """Generate a gentle closing summary."""
     history = history or []
@@ -105,7 +129,7 @@ def close_conversation(
         "and remind them they can come back anytime."
     )
     if history:
-        llm_result = _try_llm_reply(closing_prompt, history, provider_override, api_key_override)
+        llm_result = _try_llm_reply(closing_prompt, history, provider_override, api_key_override, language=language)
         if llm_result:
             return {"reply": llm_result["reply"], "provider_used": llm_result["provider_used"]}
-    return {"reply": generate_gentle_closing(history), "provider_used": "local-compassion-engine"}
+    return {"reply": generate_gentle_closing(history, language=language), "provider_used": "local-compassion-engine"}

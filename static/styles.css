@@ -1096,3 +1096,48 @@ a:focus-visible {
   opacity: 0.6;
   margin-top: 4px;
 }
+
+.top-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lang-switcher {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lang-select,
+.lang-custom-input {
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border-radius: 999px;
+  padding: 6px 11px;
+  font-size: 0.8rem;
+  font-family: inherit;
+}
+
+.lang-select {
+  cursor: pointer;
+}
+
+.lang-custom-input {
+  width: 175px;
+}
+
+.emotion-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  background: var(--lavender-soft);
+  color: var(--lavender);
+  border: 1px solid var(--border);
+}

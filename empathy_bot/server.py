@@ -102,6 +102,7 @@ class EmpathyRequestHandler(SimpleHTTPRequestHandler):
             provider = body.get("provider")
             api_key = body.get("api_key")
             mood = body.get("mood")
+            language = body.get("language")
 
             result = process_chat_turn(
                 message=message,
@@ -111,6 +112,7 @@ class EmpathyRequestHandler(SimpleHTTPRequestHandler):
                 provider_override=provider,
                 api_key_override=api_key,
                 mood=str(mood).strip() if mood else None,
+                language=str(language).strip() if language else None,
             )
             self._send_json(HTTPStatus.OK, result)
             return
@@ -149,7 +151,13 @@ class EmpathyRequestHandler(SimpleHTTPRequestHandler):
             history = body.get("history") if isinstance(body.get("history"), list) else []
             provider = body.get("provider")
             api_key = body.get("api_key")
-            result = close_conversation(history=history, provider_override=provider, api_key_override=api_key)
+            language = body.get("language")
+            result = close_conversation(
+                history=history,
+                provider_override=provider,
+                api_key_override=api_key,
+                language=str(language).strip() if language else None,
+            )
             self._send_json(HTTPStatus.OK, result)
             return
 

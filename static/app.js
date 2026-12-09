@@ -4,6 +4,77 @@ const STORAGE_CHATS_KEY = "empathy_bot_chats_v1";
 const STORAGE_ACTIVE_KEY = "empathy_bot_active_chat_v1";
 const STORAGE_THEME_KEY = "empathy_bot_theme_v1";
 const STORAGE_MOOD_KEY = "empathy_bot_mood_history_v1";
+const STORAGE_LANG_KEY = "empathy_bot_lang_v1";
+const STORAGE_CUSTOM_LANG_KEY = "empathy_bot_custom_lang_v1";
+
+const UI_TRANSLATIONS = {
+  en: {
+    heading: "How are you feeling today?",
+    placeholder: "Share what's on your mind…",
+    wrapUp: "Wrap up gently",
+    moodCalm: "Calm",
+    moodOkay: "Okay",
+    moodSad: "Sad",
+    moodAnxious: "Anxious",
+    moodFrustrated: "Frustrated",
+    cardTalkTitle: "Talk it through",
+    cardTalkSub: "Share what's weighing on you at your own pace",
+    cardTalkPrompt: "I just want to talk it through and feel heard.",
+    cardExTitle: "Try a calming exercise",
+    cardExSub: "Step-by-step breathing or gentle grounding",
+    cardExPrompt: "I'd like to try a short calming exercise.",
+    cardStepTitle: "Small next step",
+    cardStepSub: "Shrink today down to one gentle, manageable action",
+    cardStepPrompt: "Help me find one small, doable next step.",
+    cardRefTitle: "Reflection prompt",
+    cardRefSub: "A compassionate question to pause and journal on",
+    cardRefPrompt: "Could you give me a gentle reflection prompt?",
+  },
+  hi: {
+    heading: "आज आप कैसा महसूस कर रहे हैं?",
+    placeholder: "अपने मन की बात साझा करें…",
+    wrapUp: "आराम से समाप्त करें",
+    moodCalm: "शांत",
+    moodOkay: "ठीक",
+    moodSad: "उदास",
+    moodAnxious: "चिंतित",
+    moodFrustrated: "नाराज़",
+    cardTalkTitle: "खुलकर बात करें",
+    cardTalkSub: "बिना किसी दबाव के अपने मन की बात कहें",
+    cardTalkPrompt: "मैं बस खुलकर बात करना चाहता हूँ ताकि कोई मुझे सुने।",
+    cardExTitle: "शांत करने वाला अभ्यास",
+    cardExSub: "आसान साँस लेने या ग्राउंडिंग का अभ्यास करें",
+    cardExPrompt: "मैं एक छोटा शांत करने वाला अभ्यास आज़माना चाहूँगा।",
+    cardStepTitle: "एक छोटा अगला कदम",
+    cardStepSub: "आज को एक छोटे, आसान कदम में बदलें",
+    cardStepPrompt: "मुझे आज के लिए एक छोटा, आसान कदम ढूँढने में मदद करें।",
+    cardRefTitle: "चिंतन प्रश्न",
+    cardRefSub: "खुद से जुड़ने के लिए एक शांत सवाल",
+    cardRefPrompt: "क्या आप मुझे एक शांत चिंतन प्रश्न दे सकते हैं?",
+  },
+  hinglish: {
+    heading: "Aaj aap kaisa feel kar rahe hain?",
+    placeholder: "Apne dil ki baat share karein…",
+    wrapUp: "Gentle wrap up",
+    moodCalm: "Calm",
+    moodOkay: "Theek",
+    moodSad: "Udaas",
+    moodAnxious: "Pareshan",
+    moodFrustrated: "Gussa",
+    cardTalkTitle: "Baat share karein",
+    cardTalkSub: "Bina kisi pressure ke apne pace par baat karein",
+    cardTalkPrompt: "Main bas baat it through karna chahta hoon aur suna jaana chahta hoon.",
+    cardExTitle: "Calming exercise try karein",
+    cardExSub: "Step-by-step breathing ya grounding",
+    cardExPrompt: "Main ek chhota calming exercise try karna chahta hoon.",
+    cardStepTitle: "Ek chhota next step",
+    cardStepSub: "Aaj ke liye ek simple doable step sochein",
+    cardStepPrompt: "Mujhe aaj ke liye ek chhota next step dhundhne me madad karein.",
+    cardRefTitle: "Reflection prompt",
+    cardRefSub: "Sochne aur likhne ke liye ek gentle sawaal",
+    cardRefPrompt: "Kya aap mujhe ek gentle reflection prompt de sakte hain?",
+  },
+};
 
 const GROUNDING_STEPS = [
   { count: "5", label: "See", prompt: "Look gently around you and notice 5 things you can see right now—even small details like light or texture." },
@@ -25,6 +96,8 @@ const state = {
   activeChatId: localStorage.getItem(STORAGE_ACTIVE_KEY) || null,
   moodHistory: loadJsonStorage(STORAGE_MOOD_KEY, []),
   selectedMood: null,
+  language: localStorage.getItem(STORAGE_LANG_KEY) || "auto",
+  customLanguage: localStorage.getItem(STORAGE_CUSTOM_LANG_KEY) || "",
   hasBackend: false,
   providerOverride: sessionStorage.getItem("empathy_provider") || "",
   apiKeyOverride: sessionStorage.getItem("empathy_api_key") || "",
@@ -54,6 +127,41 @@ const moodChartSummary = document.getElementById("moodChartSummary");
 
 const insertBreathingBtn = document.getElementById("insertBreathingBtn");
 const insertGroundingBtn = document.getElementById("insertGroundingBtn");
+const languageSelect = document.getElementById("languageSelect");
+const customLangInput = document.getElementById("customLangInput");
+
+function getEffectiveLanguage() {
+  if (state.language === "custom") {
+    return state.customLanguage.trim() || "auto";
+  }
+  return state.language || "auto";
+}
+
+function applyUiLanguage() {
+  const key = UI_TRANSLATIONS[state.language] ? state.language : "en";
+  const dict = UI_TRANSLATIONS[key];
+  const headingEl = document.getElementById("emptyHeading");
+  const wrapBtn = document.getElementById("wrapUpBtn");
+  if (headingEl) headingEl.textContent = dict.heading;
+  if (messageInput) messageInput.placeholder = dict.placeholder;
+  if (wrapBtn) wrapBtn.textContent = dict.wrapUp;
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const k = el.dataset.i18n;
+    if (dict[k]) el.textContent = dict[k];
+  });
+
+  const promptMap = {
+    talk: dict.cardTalkPrompt,
+    exercise: dict.cardExPrompt,
+    step: dict.cardStepPrompt,
+    reflect: dict.cardRefPrompt,
+  };
+  document.querySelectorAll(".suggestion-card").forEach((card) => {
+    const type = card.dataset.card;
+    if (type && promptMap[type]) card.dataset.prompt = promptMap[type];
+  });
+}
 
 function loadJsonStorage(key, fallback) {
   try {
@@ -300,6 +408,13 @@ function appendBotRow(msgObj, msgIndex, streamWords) {
   const body = document.createElement("div");
   body.className = "bot-body";
 
+  if (msgObj.detectedEmotion) {
+    const emoPill = document.createElement("div");
+    emoPill.className = "emotion-pill";
+    emoPill.textContent = `💭 ${msgObj.detectedEmotion}`;
+    body.appendChild(emoPill);
+  }
+
   const content = document.createElement("div");
   content.className = "bot-content";
   body.appendChild(content);
@@ -466,6 +581,7 @@ async function sendMessage(text, options = {}) {
           provider: state.providerOverride || undefined,
           api_key: state.apiKeyOverride || undefined,
           mood: state.selectedMood || undefined,
+          language: getEffectiveLanguage(),
         }),
       });
       const isJson = (res.headers.get("content-type") || "").includes("application/json");
@@ -491,6 +607,7 @@ async function sendMessage(text, options = {}) {
         provider: state.providerOverride,
         apiKey: state.apiKeyOverride,
         mood: state.selectedMood,
+        language: getEffectiveLanguage(),
       });
     }
 
@@ -513,6 +630,7 @@ async function sendMessage(text, options = {}) {
       role: "assistant",
       content: data.reply,
       isCrisis,
+      detectedEmotion: data.detected_emotion || null,
     };
     chat.messages.push(botMsg);
     saveChats();
@@ -910,6 +1028,7 @@ document.getElementById("wrapUpBtn").addEventListener("click", async () => {
           history: chat.messages.map((m) => ({ role: m.role, content: m.content })),
           provider: state.providerOverride || undefined,
           api_key: state.apiKeyOverride || undefined,
+          language: getEffectiveLanguage(),
         }),
       });
       if (res.ok && (res.headers.get("content-type") || "").includes("application/json")) {
@@ -917,7 +1036,7 @@ document.getElementById("wrapUpBtn").addEventListener("click", async () => {
       }
     }
     if (!data && window.EmpathyLocalEngine) {
-      data = window.EmpathyLocalEngine.closeConversation();
+      data = window.EmpathyLocalEngine.closeConversation(getEffectiveLanguage());
     }
     typingRow.remove();
     const botMsg = { id: `m_${Date.now()}`, role: "assistant", content: data.reply };
@@ -981,8 +1100,25 @@ document.getElementById("openMoodChartBtn").addEventListener("click", () => {
 document.getElementById("closeMoodModalBtn").addEventListener("click", () => moodModal.classList.add("hidden"));
 document.getElementById("closeMoodConfirmBtn").addEventListener("click", () => moodModal.classList.add("hidden"));
 
+languageSelect.addEventListener("change", () => {
+  state.language = languageSelect.value;
+  localStorage.setItem(STORAGE_LANG_KEY, state.language);
+  customLangInput.classList.toggle("hidden", state.language !== "custom");
+  if (state.language === "custom") customLangInput.focus();
+  applyUiLanguage();
+});
+
+customLangInput.addEventListener("input", () => {
+  state.customLanguage = customLangInput.value;
+  localStorage.setItem(STORAGE_CUSTOM_LANG_KEY, state.customLanguage);
+});
+
 async function bootstrap() {
   applyTheme(localStorage.getItem(STORAGE_THEME_KEY) || "dark");
+  languageSelect.value = state.language;
+  customLangInput.value = state.customLanguage;
+  customLangInput.classList.toggle("hidden", state.language !== "custom");
+  applyUiLanguage();
   renderSidebarHistory();
   renderCurrentChat();
   renderMoodChart(emptyMoodSvg, 260, 72);

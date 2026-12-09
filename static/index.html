@@ -75,6 +75,22 @@
           </div>
         </div>
         <div class="top-bar-actions">
+          <div class="lang-switcher" role="group" aria-label="Reply language selector">
+            <select class="lang-select" id="languageSelect" aria-label="Choose reply language">
+              <option value="auto">🌐 Auto</option>
+              <option value="en">🇬🇧 English</option>
+              <option value="hi">🇮🇳 हिन्दी (Hindi)</option>
+              <option value="hinglish">🇮🇳 Hinglish</option>
+              <option value="custom">✨ Any language…</option>
+            </select>
+            <input
+              class="lang-custom-input hidden"
+              id="customLangInput"
+              type="text"
+              placeholder="Type language (e.g. Marathi, Spanish)"
+              aria-label="Custom language name"
+            />
+          </div>
           <button class="ghost-btn" id="wrapUpBtn" type="button">Wrap up gently</button>
         </div>
       </header>
@@ -83,35 +99,35 @@
         <!-- Empty State (Centered ChatGPT-style) -->
         <section class="empty-state" id="emptyState" aria-label="Start a conversation">
           <div class="empty-logo" aria-hidden="true">🌿</div>
-          <h1 class="empty-heading">How are you feeling today?</h1>
+          <h1 class="empty-heading" id="emptyHeading">How are you feeling today?</h1>
 
           <!-- Mood Check-in Chips -->
           <div class="mood-checkin" role="group" aria-label="Select how you feel right now">
-            <button class="mood-chip" type="button" data-mood="Calm / Good" data-score="5" data-emoji="😊">😊 <span>Calm</span></button>
-            <button class="mood-chip" type="button" data-mood="Okay / Neutral" data-score="4" data-emoji="😐">😐 <span>Okay</span></button>
-            <button class="mood-chip" type="button" data-mood="Sad / Low" data-score="2" data-emoji="😔">😔 <span>Sad</span></button>
-            <button class="mood-chip" type="button" data-mood="Anxious / Overwhelmed" data-score="2" data-emoji="😰">😰 <span>Anxious</span></button>
-            <button class="mood-chip" type="button" data-mood="Frustrated / Angry" data-score="1" data-emoji="😡">😡 <span>Frustrated</span></button>
+            <button class="mood-chip" type="button" data-mood="Calm / Good" data-score="5" data-emoji="😊">😊 <span data-i18n="moodCalm">Calm</span></button>
+            <button class="mood-chip" type="button" data-mood="Okay / Neutral" data-score="4" data-emoji="😐">😐 <span data-i18n="moodOkay">Okay</span></button>
+            <button class="mood-chip" type="button" data-mood="Sad / Low" data-score="2" data-emoji="😔">😔 <span data-i18n="moodSad">Sad</span></button>
+            <button class="mood-chip" type="button" data-mood="Anxious / Overwhelmed" data-score="2" data-emoji="😰">😰 <span data-i18n="moodAnxious">Anxious</span></button>
+            <button class="mood-chip" type="button" data-mood="Frustrated / Angry" data-score="1" data-emoji="😡">😡 <span data-i18n="moodFrustrated">Frustrated</span></button>
           </div>
           <p class="mood-feedback-text" id="moodFeedbackText" aria-live="polite"></p>
 
           <!-- 4 Suggestion Cards -->
           <div class="suggestion-grid" id="suggestionGrid">
-            <button class="suggestion-card" type="button" data-prompt="I just want to talk it through and feel heard.">
-              <strong>Talk it through</strong>
-              <span>Share what's weighing on you at your own pace</span>
+            <button class="suggestion-card" type="button" data-card="talk" data-prompt="I just want to talk it through and feel heard.">
+              <strong data-i18n="cardTalkTitle">Talk it through</strong>
+              <span data-i18n="cardTalkSub">Share what's weighing on you at your own pace</span>
             </button>
-            <button class="suggestion-card" type="button" data-prompt="I'd like to try a short calming exercise." data-exercise="box_breathing">
-              <strong>Try a calming exercise</strong>
-              <span>Step-by-step breathing or gentle grounding</span>
+            <button class="suggestion-card" type="button" data-card="exercise" data-prompt="I'd like to try a short calming exercise." data-exercise="box_breathing">
+              <strong data-i18n="cardExTitle">Try a calming exercise</strong>
+              <span data-i18n="cardExSub">Step-by-step breathing or gentle grounding</span>
             </button>
-            <button class="suggestion-card" type="button" data-prompt="Help me find one small, doable next step.">
-              <strong>Small next step</strong>
-              <span>Shrink today down to one gentle, manageable action</span>
+            <button class="suggestion-card" type="button" data-card="step" data-prompt="Help me find one small, doable next step.">
+              <strong data-i18n="cardStepTitle">Small next step</strong>
+              <span data-i18n="cardStepSub">Shrink today down to one gentle, manageable action</span>
             </button>
-            <button class="suggestion-card" type="button" data-prompt="Could you give me a gentle reflection prompt?">
-              <strong>Reflection prompt</strong>
-              <span>A compassionate question to pause and journal on</span>
+            <button class="suggestion-card" type="button" data-card="reflect" data-prompt="Could you give me a gentle reflection prompt?">
+              <strong data-i18n="cardRefTitle">Reflection prompt</strong>
+              <span data-i18n="cardRefSub">A compassionate question to pause and journal on</span>
             </button>
           </div>
 

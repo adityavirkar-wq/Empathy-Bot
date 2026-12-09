@@ -112,6 +112,39 @@ class ExerciseAndFallbackTests(unittest.TestCase):
                 self.assertIn("Aditya Virkar", res["reply"])
                 self.assertIn("Empathy Bot", res["reply"])
 
+    def test_multilingual_switching_and_emotion_detection(self) -> None:
+        hi_turn = process_chat_turn(
+            "आज मैं बहुत उदास और परेशान महसूस कर रहा हूँ",
+            provider_override="fallback",
+            language="hi",
+        )
+        self.assertEqual(hi_turn["reply_language"], "hi")
+        self.assertIsNotNone(hi_turn["detected_emotion"])
+
+        hinglish_turn = process_chat_turn(
+            "Main bahut thak gaya hoon aur tension ho rahi hai",
+            provider_override="fallback",
+            language="hinglish",
+        )
+        self.assertEqual(hinglish_turn["reply_language"], "hinglish")
+        self.assertIsNotNone(hinglish_turn["detected_emotion"])
+
+        forced_hi = process_chat_turn(
+            "I feel anxious today",
+            provider_override="fallback",
+            language="hi",
+        )
+        self.assertEqual(forced_hi["reply_language"], "hi")
+        self.assertIn("चिंतित", forced_hi["detected_emotion"] or "")
+
+        custom_lang = process_chat_turn(
+            "I feel sad today",
+            provider_override="fallback",
+            language="Spanish",
+        )
+        self.assertEqual(custom_lang["reply_language"], "spanish")
+        self.assertIn("Spanish", custom_lang["reply"])
+
 
 class _DummySocket:
     def __init__(self, raw_request: bytes) -> None:

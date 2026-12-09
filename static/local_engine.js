@@ -15,7 +15,7 @@ window.EmpathyLocalEngine = (function () {
 - Kind, patient, calm, and non-judgmental. AI, not a therapist or doctor.
 - If asked who created you, say you are Empathy Bot, created by Aditya Virkar.
 - Listen first, reflect feelings, keep replies short (2 to 6 sentences), ask at most one gentle question.
-- Always reply in the exact language and script/style the user writes in — English, Hindi (Devanagari), or Hinglish.
+- Always reply in the exact language and script/style the user writes in or selects — English, Hindi (Devanagari), Hinglish, or any other language.
 - Avoid toxic positivity.
 - In crisis (suicide, self-harm, abuse, danger), stop exercises, express warm concern, mention Tele-MANAS 14416 / 1-800-891-4416 (India) and local crisis/emergency support.`;
 
@@ -51,14 +51,88 @@ window.EmpathyLocalEngine = (function () {
   const DEPENDENCY_RESPONSE =
     "I'm really glad this space feels safe and comforting to you, and I'm always happy to listen whenever you stop by. At the same time, I'm an AI, and I can't replace the warmth and support of real people in your life or a qualified counselor. You deserve genuine human care too—is there a friend, family member, or community person you feel even a little comfortable reaching out to this week?";
 
+  const DEVANAGARI_RE = /[\u0900-\u097F]/;
+  const HINGLISH_RE = /\b(mujhe|mera|meri|mere|main|hoon|hun|hai|hain|nahi|nhi|kya|kaise|kaisa|kaisi|bahut|bhot|thak|udaas|udas|pareshan|ghabrahat|akela|akeli|gussa|dar|mann|man|zindagi|yaar|dost|tumhe|aapko|kisne|banaya|karna|chahta|chahti|raha|rahi|baat)\b/i;
+
   const EMOTIONS = [
-    [/\b(exhausted|tired|burnout|burned\s+out|drained|worn\s+out)\b/i, "That sounds exhausting, and I can hear how much you've been carrying."],
-    [/\b(anxious|anxiety|worried|panic|nervous|overwhelmed|stressed|stress)\b/i, "It sounds like your mind is carrying a lot at once right now, and feeling overwhelmed makes so much sense."],
-    [/\b(sad|lonely|alone|down|heartbroken|grief|crying|empty|hopeless)\b/i, "I hear how heavy and lonely that feels right now, and I'm really glad you didn't keep it all bottled up."],
-    [/\b(angry|mad|frustrated|annoyed|furious|irritated|unfair)\b/i, "I can hear how frustrating that situation has been, and it makes sense that you're feeling worn thin by it."],
-    [/\b(stuck|lost|confused|unsure|unmotivated|procrastinating|behind)\b/i, "Feeling stuck like that can feel quietly frustrating, especially when you care about moving forward."],
-    [/\b(happy|proud|relieved|calm|better|good|grateful|win|accomplished)\b/i, "I'm really glad to hear that—it sounds like a meaningful moment, and you deserve to let yourself feel proud of it."],
+    {
+      re: /\b(exhausted|tired|burnout|burned\s+out|drained|worn\s+out|sleepy|thak\s*gay[aei]|thakan|neend)\b|(थक\s*गय|थकान|बेहद\s*थक)/i,
+      labels: { en: "Exhausted / Drained", hi: "थका हुआ / भारीपन", hinglish: "Exhausted / Thaka hua" },
+      reflections: {
+        en: "That sounds exhausting, and I can hear how much you've been carrying.",
+        hi: "यह सुनकर लगता है कि आप बहुत थक चुके हैं, और आपने काफी कुछ अकेले संभाला है।",
+        hinglish: "Yeh sun kar lagta hai ki aap kaafi thak gaye hain, aur aapne bahut kuch akela sambhala hai.",
+      },
+    },
+    {
+      re: /\b(anxious|anxiety|worried|panic|nervous|overwhelmed|stressed|stress|tension|ghabrahat|pareshan|chinta)\b|(चिंता|घबराहट|परेशान|तनाव|डर\s+लग|बेचैन)/i,
+      labels: { en: "Anxious / Overwhelmed", hi: "चिंतित / बेचैन", hinglish: "Anxious / Pareshan" },
+      reflections: {
+        en: "It sounds like your mind is carrying a lot at once right now, and feeling overwhelmed makes so much sense.",
+        hi: "ऐसा लग रहा है कि अभी आपके दिमाग में एक साथ बहुत कुछ चल रहा है, और घबराहट महसूस होना स्वाभाविक है।",
+        hinglish: "Aisa lag raha hai ki abhi aapke dimaag me ek saath bahut kuch chal raha hai, aur aise me pareshan feel hona bilkul samajh aata hai.",
+      },
+    },
+    {
+      re: /\b(sad|lonely|alone|down|heartbroken|grief|crying|empty|hopeless|udaas|udas|akela|akeli|rona|dukhi|dukh|tanha)\b|(उदास|अकेला|अकेली|दुखी|दुःख|रोना|खालीपन|तन्हा)/i,
+      labels: { en: "Sad / Heavy-hearted", hi: "उदास / अकेलापन", hinglish: "Sad / Udaas" },
+      reflections: {
+        en: "I hear how heavy and lonely that feels right now, and I'm really glad you didn't keep it all bottled up.",
+        hi: "मैं समझ सकता हूँ कि अभी मन कितना भारी और अकेला महसूस कर रहा होगा, और अच्छा है कि आपने यह बात साझा की।",
+        hinglish: "Main samajh sakta hoon ki abhi dil kitna bhaari aur akela feel kar raha hoga, aur achha hai ki aapne yeh baat share ki.",
+      },
+    },
+    {
+      re: /\b(angry|mad|frustrated|annoyed|furious|irritated|unfair|gussa|chidh|naraz)\b|(गुस्सा|चिढ़|नाराज़|झुंझलाहट)/i,
+      labels: { en: "Frustrated / Angry", hi: "गुस्सा / झुंझलाहट", hinglish: "Frustrated / Gussa" },
+      reflections: {
+        en: "I can hear how frustrating that situation has been, and it makes sense that you're feeling worn thin by it.",
+        hi: "मैं सुन पा रहा हूँ कि यह स्थिति कितनी झुंझलाहट भरी रही है, और आपका गुस्सा होना समझ में आता है।",
+        hinglish: "Main sun paa raha hoon ki yeh situation kitni frustrating rahi hai, aur aise me gussa aana bilkul valid hai.",
+      },
+    },
+    {
+      re: /\b(stuck|lost|confused|unsure|unmotivated|procrastinating|behind|uljhan)\b|(समझ\s+नहीं|उलझन|अटका\s+हुआ)/i,
+      labels: { en: "Stuck / Uncertain", hi: "उलझन / अटका हुआ", hinglish: "Stuck / Uljhan" },
+      reflections: {
+        en: "Feeling stuck like that can feel quietly frustrating, especially when you care about moving forward.",
+        hi: "जब रास्ता साफ़ न दिखे तो ऐसे अटके हुए महसूस करना सच में थकाने वाला होता है।",
+        hinglish: "Jab rasta clear nahi lagta toh aise stuck feel karna kaafi heavy lag sakta hai.",
+      },
+    },
+    {
+      re: /\b(happy|proud|relieved|calm|better|good|grateful|win|accomplished|khush|shant|behtar|sukoon)\b|(खुश|शांत|बेहतर|सुकून|अच्छा\s+लग)/i,
+      labels: { en: "Calm / Encouraged", hi: "शांत / आशावान", hinglish: "Calm / Khush" },
+      reflections: {
+        en: "I'm really glad to hear that—it sounds like a meaningful moment, and you deserve to let yourself feel proud of it.",
+        hi: "यह सुनकर बहुत अच्छा लगा—यह एक खास पल लगता है, और आप इस सुकून के हकदार हैं।",
+        hinglish: "Yeh sun kar bahut achha laga—yeh ek meaningful moment hai, aur aapko is sukoon par proud feel karna chahiye.",
+      },
+    },
   ];
+
+  function detectLanguage(message, languageOverride) {
+    const ov = (languageOverride || "").trim().toLowerCase();
+    if (ov && ov !== "auto") {
+      if (ov === "en" || ov === "english") return "en";
+      if (ov === "hi" || ov === "hindi") return "hi";
+      if (ov === "hinglish") return "hinglish";
+      return ov;
+    }
+    if (DEVANAGARI_RE.test(message || "")) return "hi";
+    if (HINGLISH_RE.test(message || "")) return "hinglish";
+    return "en";
+  }
+
+  function detectEmotion(message, lang) {
+    const labelLang = lang === "hi" || lang === "hinglish" ? lang : "en";
+    for (const rule of EMOTIONS) {
+      if (rule.re.test(message || "")) {
+        return { label: rule.labels[labelLang], reflection: rule.reflections[labelLang] };
+      }
+    }
+    return { label: null, reflection: null };
+  }
 
   function getDailyQuote() {
     const dayIndex = Math.floor(Date.now() / 86400000) % DAILY_QUOTES.length;
@@ -80,9 +154,12 @@ window.EmpathyLocalEngine = (function () {
     return { category: "none", triggered: false, stop_exercises: false };
   }
 
-  async function callDirectLlm(message, history, provider, apiKey, mood) {
+  async function callDirectLlm(message, history, provider, apiKey, mood, language) {
     if (!apiKey) return null;
-    const promptMsg = mood ? `[User mood check-in: ${mood}]\n${message}` : message;
+    const hints = [];
+    if (mood) hints.push(`User mood check-in: ${mood}`);
+    if (language && language !== "auto") hints.push(`Reply strictly in this language/style: ${language}`);
+    const promptMsg = hints.length ? `[${hints.join("; ")}]\n${message}` : message;
 
     if (provider === "groq") {
       const messages = [{ role: "system", content: SYSTEM_PROMPT }];
@@ -101,7 +178,6 @@ window.EmpathyLocalEngine = (function () {
       return text ? { reply: text, provider_used: "groq (browser)" } : null;
     }
 
-    // Default to Gemini when an API key is provided
     const contents = history
       .slice(-12)
       .filter((m) => m.content)
@@ -127,7 +203,16 @@ window.EmpathyLocalEngine = (function () {
     return text ? { reply: text, provider_used: "gemini (browser)" } : null;
   }
 
-  function localFallbackReply(text) {
+  function choicePrompt(lang) {
+    if (lang === "hi") return "क्या आप इस बारे में बात करना चाहेंगे, कोई शांत करने वाला अभ्यास आज़माएं, या एक छोटा अगला कदम सोचें?";
+    if (lang === "hinglish") return "Kya aap is baare me baat karna chahenge, koi chhota calming exercise try karein, ya ek chhota next step sochein?";
+    return "Would you like to talk it through, try a short calming exercise, or think about a small next step?";
+  }
+
+  function localFallbackReply(text, lang, emotion, rawLanguage) {
+    if (/(किसने\s+बनाया|तुम्हें\s+किसने)/.test(text)) {
+      return "मैं Empathy Bot हूँ, और मुझे Aditya Virkar ने बनाया है। मैं एक AI साथी हूँ जो आपकी बात सुनने, माइंडफुलनेस अभ्यास कराने और हल्के प्रोत्साहन के लिए यहाँ हूँ। अभी आप कैसा महसूस कर रहे हैं?";
+    }
     if (/\b((tumhe|tujhe|aapko|tmhe|ise)\s+kisne\s+banaya|kisne\s+banaya(\s+hai)?(\s+tumhe|\s+aapko)?|banane\s+wala\s+kaun)\b/i.test(text)) {
       return "Main Empathy Bot hoon, aur mujhe Aditya Virkar ne banaya hai. Main ek AI companion hoon jo emotional support, mindfulness exercises, aur gentle motivation ke liye yahan hoon. Aaj aap kaisa feel kar rahe hain?";
     }
@@ -135,30 +220,46 @@ window.EmpathyLocalEngine = (function () {
       return "I am Empathy Bot, created by Aditya Virkar. I'm an AI companion here to listen warmly, guide mindfulness exercises, and support you gently. How are you feeling right now?";
     }
     if (/\b(are\s+you\s+(a\s+)?(therapist|doctor|counselor|human|real|ai)|replace\s+therapy)\b/i.test(text)) {
+      if (lang === "hi") return "मैं Empathy Bot हूँ—एक AI साथी, डॉक्टर या थेरेपिस्ट नहीं। मैं आपकी बात ध्यान से सुन सकता हूँ और शांत होने में मदद कर सकता हूँ। अभी आप कैसा महसूस कर रहे हैं?";
+      if (lang === "hinglish") return "Main Empathy Bot hoon—ek AI companion, doctor ya therapist nahi. Main aapki baat sunne aur aapko calm feel karane ke liye hoon. Abhi aap kaisa feel kar rahe hain?";
       return "I'm Empathy Bot—an AI companion here to listen, offer calm breathing or grounding exercises, and support you gently. I'm not a therapist or a doctor, and I can't diagnose, treat, or replace professional care. How are you feeling right now?";
     }
     if (/\b(journal|reflect|reflection\s+prompt|prompt)\b/i.test(text)) {
+      if (lang === "hi") return "यहाँ एक शांत चिंतन प्रश्न है: यदि आपका कोई करीबी दोस्त अभी ऐसा ही महसूस कर रहा होता, तो आप उससे क्या कहते?";
+      if (lang === "hinglish") return "Yahan ek gentle reflection sawaal hai: Agar aapka koi close dost bilkul waisa hi feel kar raha hota, toh aap unse kya kehte?";
       return "Here's a gentle reflection question you can take at your own pace: If a close friend were feeling exactly what you're feeling right now, what would you say to them?";
     }
     if (/\b(next\s+step|motivat|small\s+step|what\s+should\s+i\s+do)\b/i.test(text)) {
-      return "Let's shrink things down so it feels light—you don't have to solve everything today. Just showing up and checking in with yourself already takes real strength. What is one tiny, 5-minute step that would feel doable right now?";
+      if (lang === "hi") return "आज सब कुछ एक साथ सुलझाने की ज़रूरत नहीं है। अभी 5 मिनट का कौन-सा छोटा कदम संभव लगता है?";
+      if (lang === "hinglish") return "Aaj sab kuch ek saath solve karne ki zaroorat nahi hai. Abhi 5 minute ka kaunsa ek chhota step doable lagta hai?";
+      return "Let's shrink things down so it feels light—you don't have to solve everything today. What is one tiny, 5-minute step that would feel doable right now?";
     }
     if (/\b(exercise|calm\s+down|mindfulness|box\s*breath|grounding)\b/i.test(text)) {
+      if (lang === "hi") return "हम इसे सरल रख सकते हैं—आप बाईं ओर से Box Breathing (4-4-4-4) या 5-4-3-2-1 Grounding शुरू कर सकते हैं, या मुझे बता सकते हैं कि अभी आपका शरीर कैसा महसूस कर रहा है।";
+      if (lang === "hinglish") return "Hum ise bilkul simple rakh sakte hain—aap Box Breathing (4-4-4-4) ya 5-4-3-2-1 Grounding card yahan chala sakte hain, ya mujhe bata sakte hain ki aap abhi kaisa feel kar rahe hain.";
       return "We can keep it really simple and gentle. You can use the Box Breathing (4-4-4-4) or 5-4-3-2-1 Grounding card right here in the chat, or tell me how your body feels right now.";
     }
     if (/\b(vent|talk\s+it\s+through|just\s+listen)\b/i.test(text)) {
+      if (lang === "hi") return "मैं पूरे ध्यान से सुन रहा हूँ—बिना किसी जल्दबाज़ी के आप मन की बात कह सकते हैं। सबसे ज़्यादा क्या भारी लग रहा है?";
+      if (lang === "hinglish") return "Main dhyan se sun raha hoon—bina kisi pressure ke aap dil ki baat keh sakte hain. Sabse zyada kya baat dil par bhaari lag rahi hai?";
       return "I'm listening, and you can let it out without worrying about fixing anything yet. What's been weighing on you the most?";
     }
-    for (const [pattern, reflection] of EMOTIONS) {
-      if (pattern.test(text)) {
-        return `${reflection} You don't have to rush past how this feels. Would you like to talk it through, try a short calming exercise, or think about a small next step?`;
-      }
+    if (lang !== "en" && lang !== "hi" && lang !== "hinglish") {
+      return `I hear you, and your feelings matter. For fluent replies in ${rawLanguage}, add a free Gemini or Groq key under API Setup—otherwise I'm still right here with you. ${choicePrompt("en")}`;
     }
-    return "Thank you for sharing that with me—I hear that this has been sitting on your mind. Your feelings make sense, and we can take this at whatever pace feels right for you. Would you like to talk it through, try a short calming exercise, or think about a small next step?";
+    if (emotion.reflection) {
+      return `${emotion.reflection} ${choicePrompt(lang)}`;
+    }
+    if (lang === "hi") return `यह साझा करने के लिए धन्यवाद—मैं समझता हूँ कि यह बात आपके मन में है। ${choicePrompt("hi")}`;
+    if (lang === "hinglish") return `Yeh share karne ke liye shukriya—main sun raha hoon ki yeh baat aapke mann me chal rahi hai. ${choicePrompt("hinglish")}`;
+    return `Thank you for sharing that with me—I hear that this has been sitting on your mind. Your feelings make sense, and we can take this at whatever pace feels right for you. ${choicePrompt("en")}`;
   }
 
-  async function processTurn({ message, history, activeExercise, exerciseStep, provider, apiKey, mood }) {
+  async function processTurn({ message, history, activeExercise, exerciseStep, provider, apiKey, mood, language }) {
+    const lang = detectLanguage(message, language);
+    const emotion = detectEmotion(message, lang);
     const safety = evaluateSafety(message);
+
     if (safety.triggered) {
       return {
         reply: safety.response,
@@ -167,12 +268,14 @@ window.EmpathyLocalEngine = (function () {
         active_exercise: safety.stop_exercises ? null : activeExercise,
         exercise_step: safety.stop_exercises ? 0 : exerciseStep,
         provider_used: "safety-guardrail",
+        detected_emotion: emotion.label,
+        reply_language: lang,
       };
     }
 
     if (provider !== "fallback" && apiKey) {
       try {
-        const llm = await callDirectLlm(message, history || [], provider, apiKey, mood);
+        const llm = await callDirectLlm(message, history || [], provider, apiKey, mood, language);
         if (llm) {
           return {
             reply: llm.reply,
@@ -181,6 +284,8 @@ window.EmpathyLocalEngine = (function () {
             active_exercise: activeExercise,
             exercise_step: exerciseStep,
             provider_used: llm.provider_used,
+            detected_emotion: emotion.label,
+            reply_language: lang,
           };
         }
       } catch {
@@ -189,16 +294,25 @@ window.EmpathyLocalEngine = (function () {
     }
 
     return {
-      reply: localFallbackReply(message),
+      reply: localFallbackReply(message, lang, emotion, language),
       safety_category: "none",
       stop_exercises: false,
       active_exercise: activeExercise,
       exercise_step: exerciseStep,
       provider_used: "Static Mode (Local Compassion Engine)",
+      detected_emotion: emotion.label,
+      reply_language: lang,
     };
   }
 
-  function closeConversation() {
+  function closeConversation(language) {
+    const lang = detectLanguage("", language);
+    if (lang === "hi") {
+      return { reply: "विदा लेने से पहले बस इतना कहना चाहता हूँ कि आज खुद के लिए थोड़ा समय निकालना बहुत हिम्मत की बात है। जब भी मन करे आप यहाँ वापस आ सकते हैं।" };
+    }
+    if (lang === "hinglish") {
+      return { reply: "Jaane se pehle bas itna kehna chahta hoon ki aaj khud ke liye waqt nikalna aur apni feelings share karna sach me himmat ki baat hai. Aap kabhi bhi wapas aa sakte hain." };
+    }
     return {
       reply:
         "Before you head off, I want to acknowledge that taking time to check in with yourself and put your feelings into words took real care and courage today. Be gentle with yourself for the rest of the day, and remember you can come back anytime you want a quiet space to talk.",
