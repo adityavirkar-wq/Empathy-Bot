@@ -1059,6 +1059,7 @@ const providerSelect = document.getElementById("providerSelect");
 const apiKeyInput = document.getElementById("apiKeyInput");
 
 document.getElementById("settingsBtn").addEventListener("click", () => {
+  closeMobileSidebar();
   providerSelect.value = state.providerOverride;
   apiKeyInput.value = state.apiKeyOverride;
   settingsModal.classList.remove("hidden");
@@ -1082,7 +1083,10 @@ document.getElementById("clearKeyBtn").addEventListener("click", () => {
   settingsModal.classList.add("hidden");
 });
 
-document.getElementById("infoBtn").addEventListener("click", () => infoModal.classList.remove("hidden"));
+document.getElementById("infoBtn").addEventListener("click", () => {
+  closeMobileSidebar();
+  infoModal.classList.remove("hidden");
+});
 document.getElementById("closeInfoBtn").addEventListener("click", () => infoModal.classList.add("hidden"));
 document.getElementById("closeInfoConfirmBtn").addEventListener("click", () => infoModal.classList.add("hidden"));
 
@@ -1094,11 +1098,31 @@ document.getElementById("closeAboutBtn").addEventListener("click", () => aboutMo
 document.getElementById("closeAboutConfirmBtn").addEventListener("click", () => aboutModal.classList.add("hidden"));
 
 document.getElementById("openMoodChartBtn").addEventListener("click", () => {
+  closeMobileSidebar();
   renderMoodChart(modalMoodSvg, 340, 120);
   moodModal.classList.remove("hidden");
 });
 document.getElementById("closeMoodModalBtn").addEventListener("click", () => moodModal.classList.add("hidden"));
 document.getElementById("closeMoodConfirmBtn").addEventListener("click", () => moodModal.classList.add("hidden"));
+
+[settingsModal, infoModal, aboutModal, moodModal].forEach((modal) => {
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) modal.classList.add("hidden");
+  });
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeMobileSidebar();
+    [settingsModal, infoModal, aboutModal, moodModal].forEach((m) => m.classList.add("hidden"));
+  }
+});
+
+window.addEventListener("resize", () => {
+  if (window.innerWidth > 820) {
+    closeMobileSidebar();
+  }
+});
 
 languageSelect.addEventListener("change", () => {
   state.language = languageSelect.value;
