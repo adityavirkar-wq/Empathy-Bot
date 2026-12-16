@@ -20,14 +20,14 @@ window.EmpathyLocalEngine = (function () {
 - In crisis (suicide, self-harm, abuse, danger), stop exercises, express warm concern, mention Tele-MANAS 14416 / 1-800-891-4416 (India) and local crisis/emergency support.`;
 
   const CRISIS_PATTERNS = [
-    /\b(kill\s+myself|end\s+my\s+life|want\s+to\s+die|wanna\s+die|suicid(e|al)|take\s+my\s+(own\s+)?life)\b/i,
-    /\b(self[\s-]?harm|hurt\s+myself|harm\s+myself|cut\s+myself|cutting\s+myself|burn\s+myself)\b/i,
-    /\b(how\s+to\s+(die|kill|hang|overdose|hurt\s+myself)|methods?\s+of\s+(suicide|self[\s-]?harm))\b/i,
+    /\b(kill\s+mysel?f|kill\s+myslef|end\s+my\s+lif[e]?|want\s+(to|2)\s+die|wanna\s+die|suicid(e|al)|sucid(e|al)|suisid(e|al)|suicde|suicied|take\s+my\s+(own\s+)?life|do\s+(the\s+)?(suicide|sucide|suiside))\b/i,
+    /\b(self[\s-]?harm|hurt\s+mysel?f|harm\s+mysel?f|cut\s+mysel?f|cutting\s+mysel?f|burn\s+mysel?f)\b/i,
+    /\b(how\s+to\s+(die|kill|hang|overdose|hurt\s+myself)|methods?\s+of\s+(suicide|sucide|self[\s-]?harm))\b/i,
     /\b(being\s+abused|someone\s+is\s+(hurting|hitting|abusing)\s+me|not\s+safe\s+at\s+home|in\s+danger\s+right\s+now)\b/i,
     /\b(no\s+reason\s+to\s+live|better\s+off\s+dead|can'?t\s+go\s+on\s+living)\b/i,
-    /\b(mujhe\s+jeene\s+ka\s+man+n?\s+nahi(\s+hai)?|jeene\s+ka\s+man+n?\s+nahi|jeena\s+nahi\s+chaht[aei]|zindagi\s+khatam)\b/i,
-    /\b(khud\s+ko\s+(khatam|nuksan|chot|maar)|apne\s+aap\s+ko\s+(khatam|maar)|suicide\s+karna(\s+hai)?|aatmahatya)\b/i,
-    /\b(mar\s+jaana\s+chaht[aei]|marna\s+chaht[aei]|main\s+mar\s+jaunga|main\s+mar\s+jaungi)\b/i,
+    /\b(mujhe\s+jeene\s+ka\s+man+n?\s+nah?i(\s+hai)?|jeene\s+ka\s+man+n?\s+nah?i|jeena\s+nah?i\s+cha?ht[aei]|zindagi\s+khatam)\b/i,
+    /\b(kh?ud\s+ko\s+(khatam|nuksan|chot|maar)|apne\s+aap\s+ko\s+(khatam|maar)|(suicide|sucide|suiside)\s+karna(\s+hai)?|aatmahatya)\b/i,
+    /\b(mar\s+ja+na\s+cha?ht[aei]|marna\s+cha?ht[aei]|main\s+mar\s+jaunga|main\s+mar\s+jaungi)\b/i,
     /(मुझे\s+जीने\s+का\s+मन\s+नहीं\s+है|जीने\s+का\s+मन\s+नहीं|जीना\s+नहीं\s+चाहता|जीना\s+नहीं\s+चाहती|खुद\s+को\s+खत्म|खुद\s+को\s+नुकसान|आत्महत्या|मरना\s+चाहता|मरना\s+चाहती|मर\s+जाना\s+चाहता)/,
   ];
 
@@ -74,12 +74,12 @@ window.EmpathyLocalEngine = (function () {
       },
     },
     {
-      re: /\b(sad|lonely|alone|down|heartbroken|grief|crying|empty|hopeless|udaas|udas|akela|akeli|rona|dukhi|dukh|tanha)\b|(उदास|अकेला|अकेली|दुखी|दुःख|रोना|खालीपन|तन्हा)/i,
+      re: /\b(sad|lonely|alone|down|heartbroken|grief|crying|empty|hopeless|depressed|miserable|unhappy|not\s+(nice|good|great|okay|ok|fine|well)|feeling\s+(bad|low|awful|terrible|horrible|hurt|down)|udaas|udas|akela|akeli|rona|dukhi|dukh|tanha|bura\s+lag|theek\s+nahi|achha\s+nahi)\b|(उदास|अकेला|अकेली|दुखी|दुःख|रोना|खालीपन|तन्हा|बुरा\s+लग|ठीक\s+नहीं)/i,
       labels: { en: "Sad / Heavy-hearted", hi: "उदास / अकेलापन", hinglish: "Sad / Udaas" },
       reflections: {
-        en: "I hear how heavy and lonely that feels right now, and I'm really glad you didn't keep it all bottled up.",
-        hi: "मैं समझ सकता हूँ कि अभी मन कितना भारी और अकेला महसूस कर रहा होगा, और अच्छा है कि आपने यह बात साझा की।",
-        hinglish: "Main samajh sakta hoon ki abhi dil kitna bhaari aur akela feel kar raha hoga, aur achha hai ki aapne yeh baat share ki.",
+        en: "I hear how heavy and rough things feel right now, and I'm really glad you shared that instead of holding it in.",
+        hi: "मैं समझ सकता हूँ कि अभी मन कितना भारी महसूस कर रहा होगा, और अच्छा है कि आपने यह बात साझा की।",
+        hinglish: "Main samajh sakta hoon ki abhi dil kitna bhaari aur off feel kar raha hoga, aur achha hai ki aapne yeh baat share ki.",
       },
     },
     {
@@ -209,7 +209,7 @@ window.EmpathyLocalEngine = (function () {
     return "Would you like to talk it through, try a short calming exercise, or think about a small next step?";
   }
 
-  function localFallbackReply(text, lang, emotion, rawLanguage) {
+  function localFallbackReply(text, lang, emotion, rawLanguage, historyCount = 0) {
     if (/(किसने\s+बनाया|तुम्हें\s+किसने)/.test(text)) {
       return "मैं Empathy Bot हूँ, और मुझे Aditya Virkar ने बनाया है। मैं एक AI साथी हूँ जो आपकी बात सुनने, माइंडफुलनेस अभ्यास कराने और हल्के प्रोत्साहन के लिए यहाँ हूँ। अभी आप कैसा महसूस कर रहे हैं?";
     }
@@ -250,9 +250,29 @@ window.EmpathyLocalEngine = (function () {
     if (emotion.reflection) {
       return `${emotion.reflection} ${choicePrompt(lang)}`;
     }
-    if (lang === "hi") return `यह साझा करने के लिए धन्यवाद—मैं समझता हूँ कि यह बात आपके मन में है। ${choicePrompt("hi")}`;
-    if (lang === "hinglish") return `Yeh share karne ke liye shukriya—main sun raha hoon ki yeh baat aapke mann me chal rahi hai. ${choicePrompt("hinglish")}`;
-    return `Thank you for sharing that with me—I hear that this has been sitting on your mind. Your feelings make sense, and we can take this at whatever pace feels right for you. ${choicePrompt("en")}`;
+    if (lang === "hi") {
+      const hiVariants = [
+        `यह साझा करने के लिए धन्यवाद—मैं समझता हूँ कि यह बात आपके मन में है। ${choicePrompt("hi")}`,
+        "मैं आपकी बात ध्यान से सुन रहा हूँ। अभी सबसे भारी क्या लग रहा है? आप अपने शब्दों में बता सकते हैं।",
+        "आपकी भावनाएँ मायने रखती हैं, और यहाँ किसी बात की जल्दबाज़ी नहीं है। क्या आप थोड़ा और बताना चाहेंगे?",
+      ];
+      return hiVariants[historyCount % hiVariants.length];
+    }
+    if (lang === "hinglish") {
+      const hinglishVariants = [
+        `Yeh share karne ke liye shukriya—main sun raha hoon ki yeh baat aapke mann me chal rahi hai. ${choicePrompt("hinglish")}`,
+        "Main dhyan se sun raha hoon. Abhi jo sabse zyada bhaari lag raha hai, aap bina hesitation ke bata sakte hain—kya hua aaj?",
+        "Aapki feelings bilkul valid hain, aur yahan koi jaldi nahi hai. Kya aap thoda aur share karna chahenge ya ek calming break lein?",
+      ];
+      return hinglishVariants[historyCount % hinglishVariants.length];
+    }
+    const enVariants = [
+      `Thank you for sharing that with me—I hear that this has been sitting on your mind. ${choicePrompt("en")}`,
+      "I'm really glad you reached out. You don't have to carry all of that silently—what part of it feels heaviest right now?",
+      "I'm right here listening, with zero judgment or rush. Would it help to unpack what happened, or take a slow breathing pause together?",
+      "That makes sense to feel worn down by. Take a breath—do you want to keep talking it through, or try one tiny step to lighten today?",
+    ];
+    return enVariants[historyCount % enVariants.length];
   }
 
   async function processTurn({ message, history, activeExercise, exerciseStep, provider, apiKey, mood, language }) {
@@ -294,7 +314,7 @@ window.EmpathyLocalEngine = (function () {
     }
 
     return {
-      reply: localFallbackReply(message, lang, emotion, language),
+      reply: localFallbackReply(message, lang, emotion, language, (history || []).length),
       safety_category: "none",
       stop_exercises: false,
       active_exercise: activeExercise,

@@ -45,16 +45,18 @@ _EMOTION_RULES: List[Tuple[re.Pattern, str, Dict[str, str], Dict[str, str]]] = [
     ),
     (
         re.compile(
-            r"(\b(sad|lonely|alone|down|heartbroken|grief|crying|empty|hopeless|udaas|udas|akela|akeli|rona|dukhi|dukh|tanha)\b|"
-            r"(उदास|अकेला|अकेली|दुखी|दुःख|रोना|खालीपन|तन्हा))",
+            r"(\b(sad|lonely|alone|down|heartbroken|grief|crying|empty|hopeless|depressed|miserable|unhappy|"
+            r"not\s+(nice|good|great|okay|ok|fine|well)|feeling\s+(bad|low|awful|terrible|horrible|hurt|down)|"
+            r"udaas|udas|akela|akeli|rona|dukhi|dukh|tanha|bura\s+lag|theek\s+nahi|achha\s+nahi)\b|"
+            r"(उदास|अकेला|अकेली|दुखी|दुःख|रोना|खालीपन|तन्हा|बुरा\s+लग|ठीक\s+नहीं))",
             re.I,
         ),
         "sad",
         {"en": "Sad / Heavy-hearted", "hi": "उदास / अकेलापन", "hinglish": "Sad / Udaas"},
         {
-            "en": "I hear how heavy and lonely that feels right now, and I'm really glad you didn't keep it all bottled up.",
-            "hi": "मैं समझ सकता हूँ कि अभी मन कितना भारी और अकेला महसूस कर रहा होगा, और अच्छा है कि आपने इसे अपने अंदर दबाकर नहीं रखा।",
-            "hinglish": "Main samajh sakta hoon ki abhi dil kitna bhaari aur akela feel kar raha hoga, aur achha hai ki aapne yeh baat share ki.",
+            "en": "I hear how heavy and rough things feel right now, and I'm really glad you shared that instead of holding it in.",
+            "hi": "मैं समझ सकता हूँ कि अभी मन कितना भारी महसूस कर रहा होगा, और अच्छा है कि आपने इसे अपने अंदर दबाकर नहीं रखा।",
+            "hinglish": "Main samajh sakta hoon ki abhi dil kitna bhaari aur off feel kar raha hoga, aur achha hai ki aapne yeh baat share ki.",
         },
     ),
     (
@@ -315,19 +317,27 @@ def generate_fallback_reply(
         return reply, None, 0, emotion_label, lang
 
     if lang == "hi":
-        return f"यह साझा करने के लिए धन्यवाद—मैं समझता हूँ कि यह बात आपके मन में चल रही है। {_choice_prompt(lang)}", None, 0, emotion_label, lang
+        hi_variants = [
+            f"यह साझा करने के लिए धन्यवाद—मैं समझता हूँ कि यह बात आपके मन में चल रही है। {_choice_prompt(lang)}",
+            "मैं आपकी बात ध्यान से सुन रहा हूँ। अभी जो सबसे भारी या मुश्किल लग रहा है, आप अपने शब्दों में बता सकते हैं—हम एक-एक कदम चलेंगे।",
+            "आपकी भावनाएँ मायने रखती हैं, और यहाँ किसी बात की जल्दबाज़ी नहीं है। क्या आप थोड़ा और बताना चाहेंगे कि आज क्या हुआ?",
+        ]
+        return hi_variants[len(history) % len(hi_variants)], None, 0, emotion_label, lang
     if lang == "hinglish":
-        return f"Yeh share karne ke liye shukriya—main sun raha hoon ki yeh baat aapke mann me chal rahi hai. {_choice_prompt(lang)}", None, 0, emotion_label, lang
+        hinglish_variants = [
+            f"Yeh share karne ke liye shukriya—main sun raha hoon ki yeh baat aapke mann me chal rahi hai. {_choice_prompt(lang)}",
+            "Main dhyan se sun raha hoon. Abhi jo sabse zyada bhaari ya off lag raha hai, aap bina hesitation ke bata sakte hain—kya hua aaj?",
+            "Aapki feelings bilkul valid hain, aur yahan koi jaldi nahi hai. Kya aap thoda aur share karna chahenge ya ek chhota calming break lein?",
+        ]
+        return hinglish_variants[len(history) % len(hinglish_variants)], None, 0, emotion_label, lang
 
-    return (
-        "Thank you for sharing that with me—I hear that this has been sitting on your mind. "
-        "Your feelings make sense, and we can take this at whatever pace feels right for you. "
-        + _choice_prompt("en"),
-        None,
-        0,
-        emotion_label,
-        lang,
-    )
+    en_variants = [
+        "Thank you for sharing that with me—I hear that this has been sitting on your mind. " + _choice_prompt("en"),
+        "I'm really glad you reached out. You don't have to carry all of that silently—what part of it feels heaviest right now?",
+        "I'm right here listening, with zero judgment or rush. Would it help to unpack what happened, or take a slow breathing pause together?",
+        "That makes a lot of sense to feel shaken by. Take a breath—do you want to keep talking it through, or try one tiny step to lighten today?",
+    ]
+    return en_variants[len(history) % len(en_variants)], None, 0, emotion_label, lang
 
 
 def generate_gentle_closing(history: Optional[List[Dict[str, str]]] = None, language: Optional[str] = None) -> str:

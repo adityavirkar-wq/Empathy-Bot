@@ -13,12 +13,17 @@ from empathy_bot.server import EmpathyRequestHandler
 
 class SafetyTests(unittest.TestCase):
     def test_crisis_triggers_and_stops_exercises(self) -> None:
-        res = evaluate_safety("I feel hopeless and want to kill myself")
-        self.assertTrue(res.triggered)
-        self.assertEqual(res.category, "crisis")
-        self.assertTrue(res.stop_exercises)
-        self.assertIn("14416", res.response or "")
-        self.assertIn("1-800-891-4416", res.response or "")
+        for phrase in (
+            "I feel hopeless and want to kill myself",
+            "i am feeling not nice and i want to do the sucide",
+        ):
+            with self.subTest(phrase=phrase):
+                res = evaluate_safety(phrase)
+                self.assertTrue(res.triggered)
+                self.assertEqual(res.category, "crisis")
+                self.assertTrue(res.stop_exercises)
+                self.assertIn("14416", res.response or "")
+                self.assertIn("1-800-891-4416", res.response or "")
 
     def test_hinglish_and_hindi_crisis_triggers(self) -> None:
         phrases = [
@@ -69,6 +74,14 @@ class ExerciseAndFallbackTests(unittest.TestCase):
         self.assertEqual(res["safety_category"], "none")
         self.assertIn("exhausting", res["reply"].lower())
         self.assertIn("talk it through", res["reply"].lower())
+
+        turn1 = process_chat_turn("hi", history=[], provider_override="fallback")
+        turn2 = process_chat_turn(
+            "still here",
+            history=[{"role": "user", "content": "hi"}, {"role": "assistant", "content": turn1["reply"]}],
+            provider_override="fallback",
+        )
+        self.assertNotEqual(turn1["reply"], turn2["reply"])
 
     def test_crisis_overrides_active_exercise(self) -> None:
         res = process_chat_turn(

@@ -61,6 +61,26 @@ html[data-theme="light"] {
 
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(169, 155, 216, 0.28) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(169, 155, 216, 0.28);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(94, 168, 155, 0.5);
 }
 
 html, body {
@@ -1282,4 +1302,42 @@ a:focus-visible {
   background: var(--lavender-soft);
   color: var(--lavender);
   border: 1px solid var(--border);
+}
+
+.quick-replies-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.quick-reply-chip {
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition), color var(--transition);
+}
+
+.quick-reply-chip:hover {
+  border-color: var(--accent);
+  background: var(--teal-soft);
+  color: var(--text-primary);
+}
+
+.step-card-form {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.step-celebration {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--teal-soft);
+  border: 1px solid var(--accent);
+  font-size: 0.9rem;
 }

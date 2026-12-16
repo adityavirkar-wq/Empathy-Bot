@@ -84,6 +84,19 @@ const GROUNDING_STEPS = [
   { count: "1", label: "Taste", prompt: "Notice 1 thing you can taste, or take one slow appreciative sip of breath." },
 ];
 
+const BODY_SCAN_STEPS = [
+  { count: "1", label: "Head & Jaw", prompt: "Notice your forehead and jaw. Let your jaw unclench and your brow soften just a little." },
+  { count: "2", label: "Neck & Shoulders", prompt: "As you exhale slowly, let your shoulders drop an inch away from your ears." },
+  { count: "3", label: "Chest & Breath", prompt: "Notice the gentle rise and fall of your chest or stomach—no need to force your breath." },
+  { count: "4", label: "Hands & Feet", prompt: "Feel your hands, legs, and feet resting against whatever is supporting you right now." },
+];
+
+const GRATITUDE_STEPS = [
+  { count: "1", label: "Small Comfort", prompt: "No forced positivity—what is one tiny comfort from today, like water, warmth, or a quiet minute?" },
+  { count: "2", label: "Quiet Strength", prompt: "What is one small thing your mind or body helped you get through recently?" },
+  { count: "3", label: "Warm Anchor", prompt: "Think of one person, memory, or place that makes you feel even slightly less alone." },
+];
+
 const BREATH_PHASES = [
   { label: "Inhale", cls: "inhale" },
   { label: "Hold", cls: "hold-full" },
@@ -127,6 +140,9 @@ const moodChartSummary = document.getElementById("moodChartSummary");
 
 const insertBreathingBtn = document.getElementById("insertBreathingBtn");
 const insertGroundingBtn = document.getElementById("insertGroundingBtn");
+const insertBodyScanBtn = document.getElementById("insertBodyScanBtn");
+const insertGratitudeBtn = document.getElementById("insertGratitudeBtn");
+const insertNextStepBtn = document.getElementById("insertNextStepBtn");
 const languageSelect = document.getElementById("languageSelect");
 const customLangInput = document.getElementById("customLangInput");
 
@@ -347,8 +363,10 @@ function renderSidebarHistory() {
 }
 
 function updateExerciseToolsAvailability(crisisFlagged) {
-  insertBreathingBtn.disabled = Boolean(crisisFlagged);
-  insertGroundingBtn.disabled = Boolean(crisisFlagged);
+  const disabled = Boolean(crisisFlagged);
+  [insertBreathingBtn, insertGroundingBtn, insertBodyScanBtn, insertGratitudeBtn, insertNextStepBtn].forEach((btn) => {
+    if (btn) btn.disabled = disabled;
+  });
 }
 
 function renderCurrentChat() {
@@ -380,6 +398,9 @@ function renderCurrentChat() {
     chat.widgets.forEach((w) => {
       if (w === "breathing") renderInlineBreathingCard();
       if (w === "grounding") renderInlineGroundingCard();
+      if (w === "body_scan") renderInlineStepCard("body_scan", "Gentle Body Scan", BODY_SCAN_STEPS, "Checking in with your body takes care and patience.");
+      if (w === "gratitude") renderInlineStepCard("gratitude", "Gratitude Reflection", GRATITUDE_STEPS, "Noticing small honest anchors shows quiet resilience.");
+      if (w === "next_step") renderInlineNextStepCard();
     });
   }
 
@@ -464,6 +485,29 @@ function appendBotRow(msgObj, msgIndex, streamWords) {
   actions.append(copyBtn, regenBtn, upBtn, downBtn);
   body.appendChild(actions);
 
+  const chat = getActiveChat();
+  const isLatestBot = chat && msgIndex === chat.messages.length - 1;
+  if (isLatestBot && !msgObj.isCrisis && !chat.crisisFlagged) {
+    document.querySelectorAll(".quick-replies-row").forEach((el) => el.remove());
+    const quickRow = document.createElement("div");
+    quickRow.className = "quick-replies-row";
+    const quickOptions = [
+      { label: "💬 Talk it through", action: () => sendMessage("I'd like to talk through what's weighing on me.") },
+      { label: "🫧 Box Breathing", action: () => openExerciseInChat("breathing") },
+      { label: "🌱 5-4-3-2-1 Grounding", action: () => openExerciseInChat("grounding") },
+      { label: "👣 Small Next Step", action: () => openExerciseInChat("next_step") },
+    ];
+    quickOptions.forEach((opt) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "quick-reply-chip";
+      chip.textContent = opt.label;
+      chip.addEventListener("click", opt.action);
+      quickRow.appendChild(chip);
+    });
+    body.appendChild(quickRow);
+  }
+
   row.append(avatar, body);
   conversationColumn.appendChild(row);
 
@@ -474,21 +518,21 @@ function appendBotRow(msgObj, msgIndex, streamWords) {
     return;
   }
 
-  // Word-by-word streaming effect
+  // Fast, smooth word-by-word streaming effect
   const words = msgObj.content.split(/(\s+)/);
   let cursor = 0;
   let built = "";
   const timer = setInterval(() => {
-    const chunk = words.slice(cursor, cursor + 3).join("");
+    const chunk = words.slice(cursor, cursor + 5).join("");
     built += chunk;
-    cursor += 3;
+    cursor += 5;
     content.innerHTML = renderMarkdownSafe(built);
     scrollToBottom(false);
     if (cursor >= words.length) {
       clearInterval(timer);
       content.innerHTML = renderMarkdownSafe(msgObj.content);
     }
-  }, 24);
+  }, 10);
 }
 
 function buildCrisisCard() {
@@ -621,7 +665,7 @@ async function sendMessage(text, options = {}) {
       chat.crisisFlagged = true;
       chat.widgets = [];
       stopBreathingTimer();
-      document.querySelectorAll(".exercise-inline-card").forEach((el) => el.remove());
+      document.querySelectorAll(".exercise-inline-card, .quick-replies-row").forEach((el) => el.remove());
       updateExerciseToolsAvailability(true);
     }
 
@@ -688,6 +732,9 @@ function openExerciseInChat(type) {
     saveChats();
     if (type === "breathing") renderInlineBreathingCard();
     if (type === "grounding") renderInlineGroundingCard();
+    if (type === "body_scan") renderInlineStepCard("body_scan", "Gentle Body Scan", BODY_SCAN_STEPS, "Checking in with your body takes care and patience.");
+    if (type === "gratitude") renderInlineStepCard("gratitude", "Gratitude Reflection", GRATITUDE_STEPS, "Noticing small honest anchors shows quiet resilience.");
+    if (type === "next_step") renderInlineNextStepCard();
     renderSidebarHistory();
   }
   scrollToBottom(true);
@@ -786,51 +833,98 @@ function stopBreathingTimer() {
   if (timerEl) timerEl.textContent = "4s";
 }
 
-/* Inline 5-4-3-2-1 Grounding Card */
-function renderInlineGroundingCard() {
-  if (document.getElementById("inlineGroundingCard")) return;
+/* Inline Step-by-Step Mindfulness Card */
+function renderInlineStepCard(widgetKey, title, steps, closingText) {
+  const cardId = `inline_${widgetKey}_card`;
+  if (document.getElementById(cardId)) return;
   let stepIdx = 0;
   const card = document.createElement("div");
   card.className = "inline-card exercise-inline-card";
-  card.id = "inlineGroundingCard";
+  card.id = cardId;
 
   const drawStep = () => {
-    const done = stepIdx >= GROUNDING_STEPS.length;
-    const step = GROUNDING_STEPS[Math.min(stepIdx, GROUNDING_STEPS.length - 1)];
+    const done = stepIdx >= steps.length;
+    const step = steps[Math.min(stepIdx, steps.length - 1)];
     card.innerHTML = `
       <div class="inline-card-header">
-        <h3>5-4-3-2-1 Grounding</h3>
-        <button class="mini-icon-btn" type="button" id="closeGroundingBtn" aria-label="Remove grounding card">✕</button>
+        <h3>${title}</h3>
+        <button class="mini-icon-btn" type="button" id="close_${widgetKey}_btn" aria-label="Remove ${title} card">✕</button>
       </div>
       ${
         done
-          ? `<p class="grounding-prompt">You anchored yourself right back into the present moment. Take one soft breath here.</p>
+          ? `<p class="grounding-prompt">${closingText}</p>
              <div class="inline-card-controls">
-               <button class="ghost-btn" type="button" id="groundRestartBtn">Start again</button>
+               <button class="ghost-btn" type="button" id="restart_${widgetKey}_btn">Start again</button>
              </div>`
-          : `<div class="grounding-progress">Step ${stepIdx + 1} of 5 · ${step.count} things you ${step.label}</div>
+          : `<div class="grounding-progress">Step ${stepIdx + 1} of ${steps.length} · ${step.label}</div>
              <p class="grounding-prompt">${step.prompt}</p>
              <div class="inline-card-controls">
-               <button class="primary-btn" type="button" id="groundNextBtn">${stepIdx === 4 ? "Finish" : "Next step →"}</button>
+               <button class="primary-btn" type="button" id="next_${widgetKey}_btn">${stepIdx === steps.length - 1 ? "Finish" : "Next step →"}</button>
              </div>`
       }
     `;
-    card.querySelector("#closeGroundingBtn").addEventListener("click", () => {
+    card.querySelector(`#close_${widgetKey}_btn`).addEventListener("click", () => {
       card.remove();
       const chat = getActiveChat();
       if (chat) {
-        chat.widgets = (chat.widgets || []).filter((w) => w !== "grounding");
+        chat.widgets = (chat.widgets || []).filter((w) => w !== widgetKey);
         saveChats();
       }
     });
-    const nextBtn = card.querySelector("#groundNextBtn");
+    const nextBtn = card.querySelector(`#next_${widgetKey}_btn`);
     if (nextBtn) nextBtn.addEventListener("click", () => { stepIdx += 1; drawStep(); });
-    const restartBtn = card.querySelector("#groundRestartBtn");
+    const restartBtn = card.querySelector(`#restart_${widgetKey}_btn`);
     if (restartBtn) restartBtn.addEventListener("click", () => { stepIdx = 0; drawStep(); });
   };
 
   drawStep();
   conversationColumn.appendChild(card);
+}
+
+function renderInlineGroundingCard() {
+  renderInlineStepCard(
+    "grounding",
+    "5-4-3-2-1 Grounding",
+    GROUNDING_STEPS,
+    "You anchored yourself right back into the present moment. Take one soft breath here."
+  );
+}
+
+/* Inline Small Next Step Card */
+function renderInlineNextStepCard() {
+  if (document.getElementById("inline_next_step_card")) return;
+  const card = document.createElement("div");
+  card.className = "inline-card exercise-inline-card";
+  card.id = "inline_next_step_card";
+  card.innerHTML = `
+    <div class="inline-card-header">
+      <h3>👣 One Small, Doable Next Step</h3>
+      <button class="mini-icon-btn" type="button" id="closeNextStepBtn" aria-label="Remove next step card">✕</button>
+    </div>
+    <p class="grounding-prompt">Pick just one tiny 5-minute action for today—no pressure to finish everything.</p>
+    <div class="step-card-form" id="stepCardForm">
+      <input class="field-input" id="tinyStepInput" type="text" placeholder="e.g., Drink a glass of water or stretch for 2 mins" />
+      <button class="primary-btn" type="button" id="markStepDoneBtn">Mark Done ✓</button>
+    </div>
+    <div class="step-celebration hidden" id="stepCelebration"></div>
+  `;
+  conversationColumn.appendChild(card);
+
+  card.querySelector("#closeNextStepBtn").addEventListener("click", () => {
+    card.remove();
+    const chat = getActiveChat();
+    if (chat) {
+      chat.widgets = (chat.widgets || []).filter((w) => w !== "next_step");
+      saveChats();
+    }
+  });
+
+  card.querySelector("#markStepDoneBtn").addEventListener("click", () => {
+    const val = card.querySelector("#tinyStepInput").value.trim() || "showing up for yourself";
+    const cel = card.querySelector("#stepCelebration");
+    cel.textContent = `Small win celebrated! Taking "${val}" one tiny step at a time counts.`;
+    cel.classList.remove("hidden");
+  });
 }
 
 /* 7-Day Mood History SVG Chart */
@@ -982,6 +1076,21 @@ insertBreathingBtn.addEventListener("click", () => {
 insertGroundingBtn.addEventListener("click", () => {
   closeMobileSidebar();
   openExerciseInChat("grounding");
+});
+
+insertBodyScanBtn.addEventListener("click", () => {
+  closeMobileSidebar();
+  openExerciseInChat("body_scan");
+});
+
+insertGratitudeBtn.addEventListener("click", () => {
+  closeMobileSidebar();
+  openExerciseInChat("gratitude");
+});
+
+insertNextStepBtn.addEventListener("click", () => {
+  closeMobileSidebar();
+  openExerciseInChat("next_step");
 });
 
 chatForm.addEventListener("submit", (e) => {

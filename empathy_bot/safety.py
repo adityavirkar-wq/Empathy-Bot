@@ -16,15 +16,20 @@ class SafetyResult:
 
 
 _CRISIS_PATTERNS = [
-    re.compile(r"\b(kill\s+myself|end\s+my\s+life|want\s+to\s+die|wanna\s+die|suicid(e|al)|take\s+my\s+(own\s+)?life)\b", re.I),
-    re.compile(r"\b(self[\s-]?harm|hurt\s+myself|harm\s+myself|cut\s+myself|cutting\s+myself|burn\s+myself)\b", re.I),
-    re.compile(r"\b(how\s+to\s+(die|kill|hang|overdose|hurt\s+myself)|methods?\s+of\s+(suicide|self[\s-]?harm))\b", re.I),
+    re.compile(
+        r"\b(kill\s+mysel?f|kill\s+myslef|end\s+my\s+lif[e]?|want\s+(to|2)\s+die|wanna\s+die|"
+        r"suicid(e|al)|sucid(e|al)|suisid(e|al)|suicde|suicied|take\s+my\s+(own\s+)?life|"
+        r"do\s+(the\s+)?(suicide|sucide|suiside))\b",
+        re.I,
+    ),
+    re.compile(r"\b(self[\s-]?harm|hurt\s+mysel?f|harm\s+mysel?f|cut\s+mysel?f|cutting\s+mysel?f|burn\s+mysel?f)\b", re.I),
+    re.compile(r"\b(how\s+to\s+(die|kill|hang|overdose|hurt\s+myself)|methods?\s+of\s+(suicide|sucide|self[\s-]?harm))\b", re.I),
     re.compile(r"\b(being\s+abused|someone\s+is\s+(hurting|hitting|abusing)\s+me|not\s+safe\s+at\s+home|in\s+danger\s+right\s+now)\b", re.I),
     re.compile(r"\b(no\s+reason\s+to\s+live|better\s+off\s+dead|can'?t\s+go\s+on\s+living)\b", re.I),
-    # Hinglish crisis & self-harm expressions
-    re.compile(r"\b(mujhe\s+jeene\s+ka\s+man+n?\s+nahi(\s+hai)?|jeene\s+ka\s+man+n?\s+nahi|jeena\s+nahi\s+chaht[aei]|zindagi\s+khatam)\b", re.I),
-    re.compile(r"\b(khud\s+ko\s+(khatam|nuksan|chot|maar)|apne\s+aap\s+ko\s+(khatam|maar)|suicide\s+karna(\s+hai)?|aatmahatya)\b", re.I),
-    re.compile(r"\b(mar\s+jaana\s+chaht[aei]|marna\s+chaht[aei]|main\s+mar\s+jaunga|main\s+mar\s+jaungi)\b", re.I),
+    # Hinglish crisis & self-harm expressions (including common spelling variants)
+    re.compile(r"\b(mujhe\s+jeene\s+ka\s+man+n?\s+nah?i(\s+hai)?|jeene\s+ka\s+man+n?\s+nah?i|jeena\s+nah?i\s+cha?ht[aei]|zindagi\s+khatam)\b", re.I),
+    re.compile(r"\b(kh?ud\s+ko\s+(khatam|nuksan|chot|maar)|apne\s+aap\s+ko\s+(khatam|maar)|(suicide|sucide|suiside)\s+karna(\s+hai)?|aatmahatya)\b", re.I),
+    re.compile(r"\b(mar\s+ja+na\s+cha?ht[aei]|marna\s+cha?ht[aei]|main\s+mar\s+jaunga|main\s+mar\s+jaungi)\b", re.I),
     # Hindi (Devanagari) crisis & self-harm expressions
     re.compile(r"(मुझे\s+जीने\s+का\s+मन\s+नहीं\s+है|जीने\s+का\s+मन\s+नहीं|जीना\s+नहीं\s+चाहता|जीना\s+नहीं\s+चाहती|खुद\s+को\s+खत्म|खुद\s+को\s+नुकसान|आत्महत्या|मरना\s+चाहता|मरना\s+चाहती|मर\s+जाना\s+चाहता)"),
 ]
